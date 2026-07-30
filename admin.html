@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BBcoin 管理后台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-2xl w-full bg-white rounded-3xl shadow-xl p-6">
+        <h1 class="text-2xl font-black text-amber-500 mb-6 flex items-center gap-2">
+            🛡️ 管理控制台 <span class="text-xs bg-slate-200 px-2 py-0.5 rounded-md text-slate-600">仅限管理员</span>
+        </h1>
+
+        <!-- 登录状态 -->
+        <div id="login-section" class="space-y-3">
+            <p class="text-sm text-slate-500">请输入管理密码</p>
+            <input type="password" id="admin-password" placeholder="管理密码" class="w-full p-2 border border-slate-200 rounded-xl text-sm">
+            <button onclick="loginAdmin()" class="w-full bg-slate-800 text-white p-2 rounded-xl font-bold">验证身份</button>
+        </div>
+
+        <div id="admin-section" class="hidden space-y-8">
+            <!-- 查看所有用户 -->
+            <section>
+                <div class="flex justify-between items-center">
+                    <h2 class="font-bold text-slate-700">👥 所有用户</h2>
+                    <button onclick="loadUsers()" class="text-xs text-indigo-600 underline cursor-pointer">刷新</button>
+                </div>
+                <div class="overflow-x-auto mt-2">
+                    <table class="w-full text-xs">
+                        <thead><tr class="text-slate-400 border-b"><th class="text-left pb-1">用户名</th><th class="text-left pb-1">Trip</th><th class="text-right pb-1">余额</th><th class="text-right pb-1">操作</th></tr></thead>
+                        <tbody id="user-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 调整余额 -->
+            <section>
+                <h2 class="font-bold text-slate-700 mb-2">⚙️ 修改余额（输入Trip）</h2>
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                    <input type="text" id="set-trip" placeholder="用户Trip" class="p-2 border border-slate-200 rounded-lg">
+                    <input type="number" id="set-points" placeholder="新余额" class="p-2 border border-slate-200 rounded-lg">
+                    <button onclick="setPoints()" class="bg-amber-500 text-white p-2 rounded-lg font-bold">更新</button>
+                </div>
+            </section>
+
+            <!-- 危险操作 -->
+            <section class="border-t pt-4">
+                <h2 class="font-bold text-red-600 mb-2">⚠️ 危险操作</h2>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="clearLogs()" class="bg-slate-600 text-white text-xs p-2 rounded-lg">清空操作流水</button>
+                    <button onclick="deleteUser()" class="bg-red-500 text-white text-xs p-2 rounded-lg">删除用户</button>
+                    <button onclick="resetAll()" class="bg-red-800 text-white text-xs p-2 rounded-lg">💣 重置整个系统</button>
+                </div>
+                <div class="mt-2">
+                    <input type="text" id="delete-trip" placeholder="要删除的 Trip" class="text-xs p-2 border border-slate-200 rounded-lg w-40">
+                </div>
+                <p id="admin-message" class="text-xs text-emerald-600 mt-2"></p>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "https://bcoin.blaze-awa.workers.dev"; // 和前端一样
+        let adminPassword = '';
+
+        function showMessage(msg, isError = false) {
+            const el = document.getElementById('admin-message');
+            el.textContent = msg;
+            el.className = `text-xs mt-2 ${isError ? 'text-red-600' : 'text-emerald-600'}`;
+        }
+
+        async function adminRequest(path, body) {
+            try {
+                const res = await fetch(`${API_BASE}${path}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: adminPassword, ...body })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error);
+                return data;
+            } catch (e) {
+                showMessage(e.message, true);
+                throw e;
+            }
+        }
+
+        function loginAdmin() {
+            adminPassword = document.getElementById('admin-password').value;
+            // 简单测试：请求查看用户，如果能成功则密码正确
+            adminRequest('/admin/users').then(() => {
+                document.getElementById('login-section').classList.add('hidden');
+                document.getElementById('admin-section').classList.remove('hidden');
+                loadUsers();
+            }).catch(() => {
+                adminPassword = '';
+                alert('密码错误，请重试');
+            });
+        }
+
+        async function loadUsers() {
+            try {
+                const res = await adminRequest('/admin/users');
+                const tbody = document.getElementById('user-table-body');
+                tbody.innerHTML = '';
+                res.data.users.forEach(u => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'border-b border-slate-100';
+                    tr.innerHTML = `<td class="py-2 font-medium">${u.username}</td>
+                                    <td class="py-2 font-mono text-amber-700">${u.trip}</td>
+                                    <td class="py-2 text-right font-bold">${u.points} BB</td>
+                                    <td class="py-2 text-right">
+                                        <button onclick="quickSet('${u.trip}', ${u.points})" class="text-xs text-indigo-500 underline">快速改分</button>
+                                    </td>`;
+                    tbody.appendChild(tr);
+                });
+            } catch {}
+        }
+
+        // 快速填充调整区域（参数改为 trip）
+        function quickSet(trip, currentPoints) {
+            document.getElementById('set-trip').value = trip;
+            document.getElementById('set-points').value = currentPoints;
+        }
+
+        // 调整余额函数
+        async function setPoints() {
+            const trip = document.getElementById('set-trip').value.trim();
+            const points = document.getElementById('set-points').value;
+            if (!trip || points === '') return alert('填写完整');
+            try {
+                await adminRequest('/admin/setpoints', { trip, points: parseInt(points) });
+                showMessage(`已将 Trip ${trip} 余额更新为 ${points}`);
+                loadUsers();
+            } catch {}
+        }
+
+        // 删除用户函数（改用 delete-trip 输入框）
+        async function deleteUser() {
+            const trip = document.getElementById('delete-trip').value.trim();
+            if (!trip) return alert('请输入要删除的 Trip');
+            if (!confirm(`确定删除 Trip 为 ${trip} 的用户吗？此操作不可逆。`)) return;
+            try {
+                await adminRequest('/admin/deleteuser', { trip });
+                showMessage(`已删除 Trip ${trip} 的用户`);
+                document.getElementById('delete-trip').value = '';
+                loadUsers();
+            } catch {}
+        }
+
+        async function clearLogs() {
+            if (!confirm('清空所有操作流水？')) return;
+            try {
+                await adminRequest('/admin/clearlogs');
+                showMessage('流水日志已清空');
+            } catch {}
+        }
+
+        async function resetAll() {
+            if (!confirm('⚠️ 此操作将删除所有用户、日志、红包数据，无法恢复！\n\n输入 YES 确认继续')) return;
+            try {
+                await adminRequest('/admin/resetall', { confirm: 'YES_DELETE_EVERYTHING' });
+                showMessage('系统已完全重置');
+                loadUsers();
+            } catch {}
+        }
+    </script>
+</body>
+</html>
