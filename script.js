@@ -8,15 +8,10 @@ async function request(path, method = 'GET', body = null) {
     if (token) headers['Authorization'] = `Bearer ${token}`;
     const config = { method, headers };
     if (body) config.body = JSON.stringify(body);
-    try {
-        const res = await fetch(`${API_BASE}${path}`, config);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || '请求失败');
-        return data;
-    } catch (err) {
-        alert(`注意: ${err.message}`);
-        throw err;
-    }
+    const res = await fetch(`${API_BASE}${path}`, config);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '请求失败');
+    return data;
 }
 
 window.onload = () => {
@@ -26,7 +21,7 @@ window.onload = () => {
 };
 
 async function loadPublicData() {
-    // 全网流水 - 增加 Trip 显示
+    // 流水
     try {
         const logRes = await request('/api/public/logs');
         const logContainer = document.getElementById('system-logs-container');
@@ -39,6 +34,8 @@ async function loadPublicData() {
             logContainer.appendChild(div);
         });
     } catch(e) {}
+
+    // 财富榜
     try {
         const board = await request('/api/leaderboard');
         const tbody = document.getElementById('leaderboard-tbody');
@@ -50,10 +47,11 @@ async function loadPublicData() {
             tbody.appendChild(tr);
         });
     } catch(e) {}
+
     if (currentUserData && currentUserData.isBank) loadBankStatus();
 }
 
-// ---- 认证 ----
+// 登录
 async function login() {
     const trip = document.getElementById('login-trip').value.trim();
     const password = document.getElementById('login-password').value.trim();
@@ -74,16 +72,20 @@ async function register() {
 }
 function logout() { token = ''; localStorage.removeItem('user_token'); location.reload(); }
 
-// ---- 检查登录 ----
+// 检查登录状态
 async function checkLoginStatus() {
     try {
         const res = await request('/api/user/points');
         currentUserData = res.data;
+        // 保存服务器时间，用于后续计算利息等
+        window.serverNow = res.data.server_time || Date.now();
+
         document.getElementById('guest-info').classList.add('hidden');
         document.getElementById('auth-panel').classList.add('hidden');
         document.getElementById('user-info').classList.remove('hidden');
         document.getElementById('current-username').innerText = res.data.username;
         document.getElementById('current-trip').innerText = res.data.trip;
+
         if (res.data.isBank) {
             document.getElementById('main-panel').classList.add('hidden');
             document.getElementById('bank-panel').classList.remove('hidden');
@@ -105,13 +107,13 @@ async function checkLoginStatus() {
     } catch { logout(); }
 }
 
-// ---- 普通功能 ----
 async function signIn() {
     await request('/api/user/signin', 'POST');
     alert('签到成功，+20 BB');
     checkLoginStatus();
     loadPublicData();
 }
+
 async function playDiceGame() {
     const betAmount = parseInt(document.getElementById('game-bet').value);
     const choice = document.getElementById('game-choice').value;
@@ -125,7 +127,7 @@ async function playDiceGame() {
     loadPublicData();
 }
 
-// ---- 红包 ----
+// 红包
 async function createRedPacket() {
     const totalAmount = parseInt(document.getElementById('packet-amount').value);
     const count = parseInt(document.getElementById('packet-count').value);
@@ -160,7 +162,7 @@ async function claimRedPacket(packet_id) {
     loadRedPackets();
 }
 
-// ---- P2P借贷 ----
+// P2P
 async function applyLoan() {
     const lender_trip = document.getElementById('loan-trip').value.trim();
     const amount = parseInt(document.getElementById('loan-amount').value);
@@ -180,7 +182,7 @@ async function repay(id) {
     loadPublicData();
 }
 
-// ---- 银行操作（用户端）----
+// 银行
 async function deposit() {
     const amount = parseInt(document.getElementById('deposit-amount').value);
     if (!amount || amount <= 0) return alert('请输入存款金额');
@@ -208,14 +210,15 @@ async function repayBankLoan() {
     checkLoginStatus();
 }
 
-// ---- 财务明细表格 ----
+// 财务明细 —— 使用服务器时间计算
 async function loadFinanceList() {
     if (!currentUserData) return;
     const tbody = document.getElementById('finance-list-tbody');
     tbody.innerHTML = '';
+    const now = window.serverNow || Date.now();  // 使用服务器时间
 
     if (currentUserData.savings && currentUserData.savings.amount > 0) {
-        const days = Math.floor((Date.now() - currentUserData.savings.deposited_at) / 86400000);
+        const days = Math.floor((now - currentUserData.savings.deposited_at) / 86400000);
         const interest = Math.floor(currentUserData.savings.amount * currentUserData.deposit_rate * days);
         const tr = document.createElement('tr');
         tr.className = "border-b text-emerald-700 bg-emerald-50/50";
@@ -224,15 +227,13 @@ async function loadFinanceList() {
             <td class="py-2">日利率 ${currentUserData.deposit_rate}，已存 ${days} 天</td>
             <td class="py-2 font-bold">${currentUserData.savings.amount} BB <span class="text-[9px] text-emerald-500">(+${interest} 利息)</span></td>
             <td class="py-2"><span class="text-[10px] bg-emerald-100 px-1 rounded">生息中</span></td>
-            <td class="py-2 text-right">
-                <button onclick="withdraw()" class="bg-emerald-500 text-white text-[9px] px-2 py-0.5 rounded cursor-pointer">取回</button>
-            </td>`;
+            <td class="py-2 text-right"><button onclick="withdraw()" class="bg-emerald-500 text-white text-[9px] px-2 py-0.5 rounded cursor-pointer">取回</button></td>`;
         tbody.appendChild(tr);
     }
 
     if (currentUserData.bank_loan) {
         const loan = currentUserData.bank_loan;
-        const days = Math.floor((Date.now() - new Date(loan.created_at).getTime()) / 86400000);
+        const days = Math.floor((now - new Date(loan.created_at).getTime()) / 86400000);
         const interest = Math.floor(loan.amount * loan.loan_rate * days);
         const tr = document.createElement('tr');
         tr.className = "border-b text-purple-700 bg-purple-50/50";
@@ -241,9 +242,7 @@ async function loadFinanceList() {
             <td class="py-2">日息 ${loan.loan_rate}，已借 ${days} 天</td>
             <td class="py-2 font-bold">${loan.amount} BB <span class="text-[9px] text-purple-500">(+${interest} 利息)</span></td>
             <td class="py-2"><span class="text-[10px] bg-purple-100 px-1 rounded">待还</span></td>
-            <td class="py-2 text-right">
-                <button onclick="repayBankLoan()" class="bg-purple-600 text-white text-[9px] px-2 py-0.5 rounded cursor-pointer">还款</button>
-            </td>`;
+            <td class="py-2 text-right"><button onclick="repayBankLoan()" class="bg-purple-600 text-white text-[9px] px-2 py-0.5 rounded cursor-pointer">还款</button></td>`;
         tbody.appendChild(tr);
     }
 
@@ -256,17 +255,13 @@ async function loadFinanceList() {
             if (l.status === 'APPROVED' && isB && l.lender !== '🏦BB中央银行') opt = `<button onclick="repay('${l.id}')" class="bg-indigo-600 text-white text-[9px] p-1 rounded cursor-pointer">还款</button>`;
             const tr = document.createElement('tr');
             tr.className = "border-b text-slate-500";
-            tr.innerHTML = `
-                <td class="py-2">${isB ? '📉 借款' : '📈 放贷'}</td>
-                <td class="py-2">${isB ? l.lender : l.borrower}</td>
-                <td class="py-2 font-bold text-amber-600">${l.amount} BB</td>
-                <td class="py-2"><span class="text-[10px]">${l.status}</span></td>
-                <td class="py-2 text-right">${opt}</td>`;
+            tr.innerHTML = `<td class="py-2">${isB ? '📉 借款' : '📈 放贷'}</td><td class="py-2">${isB ? l.lender : l.borrower}</td><td class="py-2 font-bold text-amber-600">${l.amount} BB</td><td class="py-2"><span class="text-[10px]">${l.status}</span></td><td class="py-2 text-right">${opt}</td>`;
             tbody.appendChild(tr);
         });
     } catch(e) {}
 }
 
+// 中央银行管理（与之前相同，此处省略）
 // ---- 中央银行管理 ----
 async function loadBankStatus() {
     try {
