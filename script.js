@@ -3,6 +3,14 @@ const API_BASE = "https://bcoin.blaze-awa.workers.dev"; // 请替换为实际 Wo
 let token = localStorage.getItem('user_token') || '';
 let currentUserData = null;
 
+function appendTextCell(row, value, className = '') {
+    const cell = document.createElement('td');
+    cell.className = className;
+    cell.textContent = String(value ?? '');
+    row.appendChild(cell);
+    return cell;
+}
+
 async function request(path, method = 'GET', body = null) {
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -10,11 +18,23 @@ async function request(path, method = 'GET', body = null) {
     if (body) config.body = JSON.stringify(body);
     const res = await fetch(`${API_BASE}${path}`, config);
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || '请求失败');
+    if (!res.ok) {
+        const error = new Error(data.error || '请求失败');
+        error.status = res.status;
+        throw error;
+    }
     return data;
 }
 
 window.onload = () => {
+    const updateNotice = document.getElementById('update-notice');
+    const dismissUpdateNotice = document.getElementById('dismiss-update-notice');
+    const updateNoticeKey = 'bbcoin_update_notice_v1.1.0';
+    if (localStorage.getItem(updateNoticeKey) === 'dismissed') updateNotice.hidden = true;
+    dismissUpdateNotice.addEventListener('click', () => {
+        updateNotice.hidden = true;
+        localStorage.setItem(updateNoticeKey, 'dismissed');
+    });
     loadPublicData();
     if (token) checkLoginStatus();
     setInterval(loadPublicData, 10000);
@@ -25,28 +45,49 @@ async function loadPublicData() {
     try {
         const logRes = await request('/api/public/logs');
         const logContainer = document.getElementById('system-logs-container');
-        logContainer.innerHTML = logRes.data.logs.length ? '' : '<p class="text-slate-400 text-center py-8">暂无风浪...</p>';
+        logContainer.replaceChildren();
+        if (!logRes.data.logs.length) {
+            const empty = document.createElement('p');
+            empty.className = 'text-slate-400 text-center py-8';
+            empty.textContent = '暂无风浪...';
+            logContainer.appendChild(empty);
+        }
         logRes.data.logs.forEach(log => {
             const div = document.createElement('div');
             div.className = "p-2 bg-slate-50 border rounded-xl text-xs";
-            const tripPart = log.trip ? `<span class="text-indigo-600 font-mono">[${log.trip}]</span> ` : '';
-            div.innerHTML = `${tripPart}<span>${log.text}</span><br><span class="text-slate-400 text-[9px]">${log.time}</span>`;
+            if (log.trip) {
+                const trip = document.createElement('span');
+                trip.className = 'text-indigo-600 font-mono';
+                trip.textContent = `[${log.trip}] `;
+                div.appendChild(trip);
+            }
+            const text = document.createElement('span');
+            text.textContent = log.text;
+            div.appendChild(text);
+            div.appendChild(document.createElement('br'));
+            const time = document.createElement('span');
+            time.className = 'text-slate-400 text-[9px]';
+            time.textContent = log.time;
+            div.appendChild(time);
             logContainer.appendChild(div);
         });
-    } catch(e) {}
+    } catch (error) { console.error('加载公开流水失败:', error); }
 
     // 财富榜
     try {
         const board = await request('/api/leaderboard');
         const tbody = document.getElementById('leaderboard-tbody');
-        tbody.innerHTML = '';
+        tbody.replaceChildren();
         board.data.leaderboard.forEach((u, i) => {
             const tr = document.createElement('tr');
             tr.className = "border-b hover:bg-slate-50";
-            tr.innerHTML = `<td class="py-2 font-bold text-slate-400">${i+1}</td><td class="font-bold">${u.username}</td><td class="font-mono text-amber-700">${u.trip}</td><td class="text-right font-black text-amber-700 text-sm">${u.points} BB</td>`;
+            appendTextCell(tr, i + 1, 'py-2 font-bold text-slate-400');
+            appendTextCell(tr, u.username, 'font-bold');
+            appendTextCell(tr, u.trip, 'font-mono text-amber-700');
+            appendTextCell(tr, `${u.points} BB`, 'text-right font-black text-amber-700 text-sm');
             tbody.appendChild(tr);
         });
-    } catch(e) {}
+    } catch (error) { console.error('加载财富榜失败:', error); }
 
     if (currentUserData && currentUserData.isBank) loadBankStatus();
 }
@@ -104,7 +145,14 @@ async function checkLoginStatus() {
             loadRedPackets();
             loadFinanceList();
         }
-    } catch { logout(); }
+    } catch (error) {
+        if (error.status === 401) {
+            logout();
+        } else {
+            console.error('检查登录状态失败:', error);
+            alert('暂时无法连接服务器，请稍后重试；当前登录信息已保留。');
+        }
+    }
 }
 
 async function signIn() {
@@ -122,7 +170,7 @@ async function playDiceGame() {
     const box = document.getElementById('game-result');
     box.classList.remove('hidden');
     box.className = `mt-3 text-center p-2 rounded-xl text-xs font-bold ${res.data.win ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
-    box.innerHTML = `🎲 ${res.data.diceResult}点 ${res.data.resultText}，${res.data.win ? '赢了' : '输了'} ${Math.abs(res.data.delta)} BB`;
+    box.textContent = `🎲 ${res.data.diceResult}点 ${res.data.resultText}，${res.data.win ? '赢了' : '输了'} ${Math.abs(res.data.delta)} BB`;
     checkLoginStatus();
     loadPublicData();
 }
@@ -140,19 +188,34 @@ async function loadRedPackets() {
     try {
         const res = await request('/api/redpacket/list');
         const container = document.getElementById('packet-square');
-        container.innerHTML = '';
+        container.replaceChildren();
         const activePackets = res.data.packets.filter(p => p.leftCount > 0);
         if (activePackets.length === 0) {
-            container.innerHTML = '<p class="text-[11px] text-slate-400 text-center col-span-2 py-2">暂无未领完的空投...</p>';
+            const empty = document.createElement('p');
+            empty.className = 'text-[11px] text-slate-400 text-center col-span-2 py-2';
+            empty.textContent = '暂无未领完的空投...';
+            container.appendChild(empty);
             return;
         }
         activePackets.forEach(p => {
             const div = document.createElement('div');
             div.className = "p-2.5 bg-red-50/60 border border-red-100 rounded-xl flex justify-between items-center text-xs";
-            div.innerHTML = `<div><p class="font-bold text-red-800">${p.creator} 的拼手气包</p><p class="text-[10px] text-red-500">剩余 ${p.leftCount}/${p.initialCount} 个</p></div> <button onclick="claimRedPacket('${p.id}')" class="bg-red-500 text-white font-bold px-3 py-1.5 rounded-lg cursor-pointer">抢</button>`;
+            const details = document.createElement('div');
+            const creator = document.createElement('p');
+            creator.className = 'font-bold text-red-800';
+            creator.textContent = `${p.creator} 的拼手气包`;
+            const remaining = document.createElement('p');
+            remaining.className = 'text-[10px] text-red-500';
+            remaining.textContent = `剩余 ${p.leftCount}/${p.initialCount} 个`;
+            details.append(creator, remaining);
+            const claim = document.createElement('button');
+            claim.className = 'bg-red-500 text-white font-bold px-3 py-1.5 rounded-lg cursor-pointer';
+            claim.textContent = '抢';
+            claim.addEventListener('click', () => claimRedPacket(p.id));
+            div.append(details, claim);
             container.appendChild(div);
         });
-    } catch(e) {}
+    } catch (error) { console.error('加载红包列表失败:', error); }
 }
 async function claimRedPacket(packet_id) {
     const res = await request('/api/redpacket/claim', 'POST', { packet_id });
@@ -214,7 +277,7 @@ async function repayBankLoan() {
 async function loadFinanceList() {
     if (!currentUserData) return;
     const tbody = document.getElementById('finance-list-tbody');
-    tbody.innerHTML = '';
+    tbody.replaceChildren();
     const now = window.serverNow || Date.now();  // 使用服务器时间
 
     if (currentUserData.savings && currentUserData.savings.amount > 0) {
@@ -222,12 +285,25 @@ async function loadFinanceList() {
         const interest = Math.floor(currentUserData.savings.amount * currentUserData.deposit_rate * days);
         const tr = document.createElement('tr');
         tr.className = "border-b text-emerald-700 bg-emerald-50/50";
-        tr.innerHTML = `
-            <td class="py-2 font-bold">🏦 存款</td>
-            <td class="py-2">日利率 ${currentUserData.deposit_rate}，已存 ${days} 天</td>
-            <td class="py-2 font-bold">${currentUserData.savings.amount} BB <span class="text-[9px] text-emerald-500">(+${interest} 利息)</span></td>
-            <td class="py-2"><span class="text-[10px] bg-emerald-100 px-1 rounded">生息中</span></td>
-            <td class="py-2 text-right"><button onclick="withdraw()" class="bg-emerald-500 text-white text-[9px] px-2 py-0.5 rounded cursor-pointer">取回</button></td>`;
+        appendTextCell(tr, '🏦 存款', 'py-2 font-bold');
+        appendTextCell(tr, `日利率 ${currentUserData.deposit_rate}，已存 ${days} 天`, 'py-2');
+        const amountCell = appendTextCell(tr, '', 'py-2 font-bold');
+        amountCell.append(document.createTextNode(`${currentUserData.savings.amount} BB `));
+        const interestLabel = document.createElement('span');
+        interestLabel.className = 'text-[9px] text-emerald-500';
+        interestLabel.textContent = `(+${interest} 利息)`;
+        amountCell.appendChild(interestLabel);
+        const statusCell = appendTextCell(tr, '', 'py-2');
+        const status = document.createElement('span');
+        status.className = 'text-[10px] bg-emerald-100 px-1 rounded';
+        status.textContent = '生息中';
+        statusCell.appendChild(status);
+        const actionCell = appendTextCell(tr, '', 'py-2 text-right');
+        const withdrawButton = document.createElement('button');
+        withdrawButton.className = 'bg-emerald-500 text-white text-[9px] px-2 py-0.5 rounded cursor-pointer';
+        withdrawButton.textContent = '取回';
+        withdrawButton.addEventListener('click', withdraw);
+        actionCell.appendChild(withdrawButton);
         tbody.appendChild(tr);
     }
 
@@ -237,12 +313,25 @@ async function loadFinanceList() {
         const interest = Math.floor(loan.amount * loan.loan_rate * days);
         const tr = document.createElement('tr');
         tr.className = "border-b text-purple-700 bg-purple-50/50";
-        tr.innerHTML = `
-            <td class="py-2 font-bold">🏛️ 央行贷款</td>
-            <td class="py-2">日息 ${loan.loan_rate}，已借 ${days} 天</td>
-            <td class="py-2 font-bold">${loan.amount} BB <span class="text-[9px] text-purple-500">(+${interest} 利息)</span></td>
-            <td class="py-2"><span class="text-[10px] bg-purple-100 px-1 rounded">待还</span></td>
-            <td class="py-2 text-right"><button onclick="repayBankLoan()" class="bg-purple-600 text-white text-[9px] px-2 py-0.5 rounded cursor-pointer">还款</button></td>`;
+        appendTextCell(tr, '🏛️ 央行贷款', 'py-2 font-bold');
+        appendTextCell(tr, `日息 ${loan.loan_rate}，已借 ${days} 天`, 'py-2');
+        const amountCell = appendTextCell(tr, '', 'py-2 font-bold');
+        amountCell.append(document.createTextNode(`${loan.amount} BB `));
+        const interestLabel = document.createElement('span');
+        interestLabel.className = 'text-[9px] text-purple-500';
+        interestLabel.textContent = `(+${interest} 利息)`;
+        amountCell.appendChild(interestLabel);
+        const statusCell = appendTextCell(tr, '', 'py-2');
+        const status = document.createElement('span');
+        status.className = 'text-[10px] bg-purple-100 px-1 rounded';
+        status.textContent = '待还';
+        statusCell.appendChild(status);
+        const actionCell = appendTextCell(tr, '', 'py-2 text-right');
+        const repayButton = document.createElement('button');
+        repayButton.className = 'bg-purple-600 text-white text-[9px] px-2 py-0.5 rounded cursor-pointer';
+        repayButton.textContent = '还款';
+        repayButton.addEventListener('click', repayBankLoan);
+        actionCell.appendChild(repayButton);
         tbody.appendChild(tr);
     }
 
@@ -250,15 +339,42 @@ async function loadFinanceList() {
         const res = await request('/api/loan/list');
         res.data.loans.forEach(l => {
             const isB = l.borrower === currentUserData.username;
-            let opt = '--';
-            if (l.status === 'PENDING' && !isB) opt = `<div class="flex gap-1 justify-end"><button onclick="audit('${l.id}','APPROVE')" class="bg-emerald-500 text-white text-[9px] p-1 rounded cursor-pointer">放款</button><button onclick="audit('${l.id}','REJECT')" class="bg-slate-400 text-white text-[9px] p-1 rounded cursor-pointer">拒</button></div>`;
-            if (l.status === 'APPROVED' && isB && l.lender !== '🏦BB中央银行') opt = `<button onclick="repay('${l.id}')" class="bg-indigo-600 text-white text-[9px] p-1 rounded cursor-pointer">还款</button>`;
             const tr = document.createElement('tr');
             tr.className = "border-b text-slate-500";
-            tr.innerHTML = `<td class="py-2">${isB ? '📉 借款' : '📈 放贷'}</td><td class="py-2">${isB ? l.lender : l.borrower}</td><td class="py-2 font-bold text-amber-600">${l.amount} BB</td><td class="py-2"><span class="text-[10px]">${l.status}</span></td><td class="py-2 text-right">${opt}</td>`;
+            appendTextCell(tr, isB ? '📉 借款' : '📈 放贷', 'py-2');
+            appendTextCell(tr, isB ? l.lender : l.borrower, 'py-2');
+            appendTextCell(tr, `${l.amount} BB`, 'py-2 font-bold text-amber-600');
+            const statusCell = appendTextCell(tr, '', 'py-2');
+            const status = document.createElement('span');
+            status.className = 'text-[10px]';
+            status.textContent = l.status;
+            statusCell.appendChild(status);
+            const actionCell = appendTextCell(tr, '', 'py-2 text-right');
+            if (l.status === 'PENDING' && !isB) {
+                const controls = document.createElement('div');
+                controls.className = 'flex gap-1 justify-end';
+                const approve = document.createElement('button');
+                approve.className = 'bg-emerald-500 text-white text-[9px] p-1 rounded cursor-pointer';
+                approve.textContent = '放款';
+                approve.addEventListener('click', () => audit(l.id, 'APPROVE'));
+                const reject = document.createElement('button');
+                reject.className = 'bg-slate-400 text-white text-[9px] p-1 rounded cursor-pointer';
+                reject.textContent = '拒';
+                reject.addEventListener('click', () => audit(l.id, 'REJECT'));
+                controls.append(approve, reject);
+                actionCell.appendChild(controls);
+            } else if (l.status === 'APPROVED' && isB && l.lender !== '🏦BB中央银行') {
+                const repayButton = document.createElement('button');
+                repayButton.className = 'bg-indigo-600 text-white text-[9px] p-1 rounded cursor-pointer';
+                repayButton.textContent = '还款';
+                repayButton.addEventListener('click', () => repay(l.id));
+                actionCell.appendChild(repayButton);
+            } else {
+                actionCell.textContent = '--';
+            }
             tbody.appendChild(tr);
         });
-    } catch(e) {}
+    } catch (error) { console.error('加载借贷明细失败:', error); }
 }
 
 // 中央银行管理（与之前相同，此处省略）
@@ -269,11 +385,23 @@ async function loadBankStatus() {
         document.getElementById('bank-balance').innerText = res.data.bankBalance;
         document.getElementById('deposit-rate').value = res.data.depositRate;
         document.getElementById('loan-rate').value = res.data.loanRate;
-        document.getElementById('depositors-list').innerHTML = res.data.depositors.map(d => `<div>${d.username} (${d.trip}) - 存款 ${d.savings.amount} BB</div>`).join('');
-        document.getElementById('bank-loans-list').innerHTML = res.data.bankLoans.map(l => `<div>${l.borrower} 欠 ${l.amount} BB (日息 ${l.loan_rate})</div>`).join('');
+        const depositorsList = document.getElementById('depositors-list');
+        depositorsList.replaceChildren();
+        res.data.depositors.forEach(d => {
+            const item = document.createElement('div');
+            item.textContent = `${d.username} (${d.trip}) - 存款 ${d.savings.amount} BB`;
+            depositorsList.appendChild(item);
+        });
+        const bankLoansList = document.getElementById('bank-loans-list');
+        bankLoansList.replaceChildren();
+        res.data.bankLoans.forEach(l => {
+            const item = document.createElement('div');
+            item.textContent = `${l.borrower} 欠 ${l.amount} BB (日息 ${l.loan_rate})`;
+            bankLoansList.appendChild(item);
+        });
         document.getElementById('depositor-count').innerText = res.data.depositors.length;
         document.getElementById('loan-count').innerText = res.data.bankLoans.length;
-    } catch(e) {}
+    } catch (error) { console.error('加载中央银行状态失败:', error); }
 }
 async function updateRates() {
     const deposit_rate = parseFloat(document.getElementById('deposit-rate').value);

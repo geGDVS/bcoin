@@ -103,19 +103,30 @@
             try {
                 const res = await adminRequest('/admin/users');
                 const tbody = document.getElementById('user-table-body');
-                tbody.innerHTML = '';
+                tbody.replaceChildren();
                 res.data.users.forEach(u => {
                     const tr = document.createElement('tr');
                     tr.className = 'border-b border-slate-100';
-                    tr.innerHTML = `<td class="py-2 font-medium">${u.username}</td>
-                                    <td class="py-2 font-mono text-amber-700">${u.trip}</td>
-                                    <td class="py-2 text-right font-bold">${u.points} BB</td>
-                                    <td class="py-2 text-right">
-                                        <button onclick="quickSet('${u.trip}', ${u.points})" class="text-xs text-indigo-500 underline">快速改分</button>
-                                    </td>`;
+                    const username = document.createElement('td');
+                    username.className = 'py-2 font-medium';
+                    username.textContent = u.username;
+                    const trip = document.createElement('td');
+                    trip.className = 'py-2 font-mono text-amber-700';
+                    trip.textContent = u.trip;
+                    const points = document.createElement('td');
+                    points.className = 'py-2 text-right font-bold';
+                    points.textContent = `${u.points} BB`;
+                    const actions = document.createElement('td');
+                    actions.className = 'py-2 text-right';
+                    const button = document.createElement('button');
+                    button.className = 'text-xs text-indigo-500 underline';
+                    button.textContent = '快速改分';
+                    button.addEventListener('click', () => quickSet(u.trip, u.points));
+                    actions.appendChild(button);
+                    tr.append(username, trip, points, actions);
                     tbody.appendChild(tr);
                 });
-            } catch {}
+            } catch (error) { console.error('加载用户列表失败:', error); }
         }
 
         // 快速填充调整区域（参数改为 trip）
@@ -133,7 +144,7 @@
                 await adminRequest('/admin/setpoints', { trip, points: parseInt(points) });
                 showMessage(`已将 Trip ${trip} 余额更新为 ${points}`);
                 loadUsers();
-            } catch {}
+            } catch (error) { console.error('调整余额失败:', error); }
         }
 
         // 删除用户函数（改用 delete-trip 输入框）
@@ -146,7 +157,7 @@
                 showMessage(`已删除 Trip ${trip} 的用户`);
                 document.getElementById('delete-trip').value = '';
                 loadUsers();
-            } catch {}
+            } catch (error) { console.error('删除用户失败:', error); }
         }
 
         async function clearLogs() {
@@ -154,7 +165,7 @@
             try {
                 await adminRequest('/admin/clearlogs');
                 showMessage('流水日志已清空');
-            } catch {}
+            } catch (error) { console.error('清空流水失败:', error); }
         }
 
         async function resetAll() {
@@ -163,7 +174,7 @@
                 await adminRequest('/admin/resetall', { confirm: 'YES_DELETE_EVERYTHING' });
                 showMessage('系统已完全重置');
                 loadUsers();
-            } catch {}
+            } catch (error) { console.error('重置系统失败:', error); }
         }
     </script>
 </body>
