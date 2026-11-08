@@ -3,6 +3,20 @@ const API_BASE = "https://bcoin.blaze-awa.workers.dev"; // 请替换为实际 Wo
 let token = localStorage.getItem('user_token') || '';
 let currentUserData = null;
 
+function showError(message) {
+    const toast = document.getElementById('error-toast');
+    document.getElementById('error-toast-message').textContent = message;
+    toast.hidden = false;
+}
+
+window.addEventListener('unhandledrejection', event => {
+    event.preventDefault();
+    console.error('异步操作失败:', event.reason);
+    const reason = event.reason;
+    const message = reason instanceof Error ? reason.message : reason?.message || String(reason || '操作失败，请稍后重试');
+    showError(message);
+});
+
 function appendTextCell(row, value, className = '') {
     const cell = document.createElement('td');
     cell.className = className;
@@ -21,20 +35,22 @@ async function request(path, method = 'GET', body = null) {
     if (!res.ok) {
         const error = new Error(data.error || '请求失败');
         error.status = res.status;
+        showError(error.message);
         throw error;
     }
     return data;
 }
 
 window.onload = () => {
+    document.getElementById('dismiss-error-toast').addEventListener('click', () => {
+        document.getElementById('error-toast').hidden = true;
+    });
     const updateNotice = document.getElementById('update-notice');
     const dismissUpdateNotice = document.getElementById('dismiss-update-notice');
-    const updateNoticeKey = 'bbcoin_update_notice_v1.1.0';
-    if (localStorage.getItem(updateNoticeKey) === 'dismissed') updateNotice.hidden = true;
-    dismissUpdateNotice.addEventListener('click', () => {
-        updateNotice.hidden = true;
-        localStorage.setItem(updateNoticeKey, 'dismissed');
-    });
+    const updateNoticeKey = 'bbcoin_update_notice_v1.1.1';
+    if (localStorage.getItem(updateNoticeKey) !== 'dismissed') updateNotice.showModal();
+    dismissUpdateNotice.addEventListener('click', () => updateNotice.close());
+    updateNotice.addEventListener('close', () => localStorage.setItem(updateNoticeKey, 'dismissed'));
     loadPublicData();
     if (token) checkLoginStatus();
     setInterval(loadPublicData, 10000);

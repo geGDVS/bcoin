@@ -1,6 +1,44 @@
 body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
+.error-toast {
+    position: fixed;
+    z-index: 50;
+    top: 1rem;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: min(32rem, calc(100% - 2rem));
+    padding: 0.875rem 1rem;
+    transform: translateX(-50%);
+    border: 1px solid #fecaca;
+    border-radius: 0.75rem;
+    background: #fff1f2;
+    color: #9f1239;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+}
+.error-toast[hidden] {
+    display: none;
+}
+.error-toast button {
+    flex-shrink: 0;
+    font-weight: 700;
+}
+.update-modal {
+    width: min(28rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    padding: 0;
+    border: 1px solid #e0e7ff;
+    border-radius: 1rem;
+    color: inherit;
+    box-shadow: 0 24px 48px -12px rgb(15 23 42 / 0.3);
+}
+.update-modal::backdrop {
+    background: rgb(15 23 42 / 0.55);
+    backdrop-filter: blur(3px);
+}
 .bb-coin-text {
     text-shadow: 0 1px 2px rgba(0,0,0,0.1);
 }
