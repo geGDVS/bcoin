@@ -2,6 +2,8 @@
 const API_BASE = "https://bcoin.blaze-awa.workers.dev"; // 请替换为实际 Worker URL
 let token = localStorage.getItem('user_token') || '';
 let currentUserData = null;
+const BB_SCALE = 100000000n;
+const MAX_BB_UNITS = BigInt(Number.MAX_SAFE_INTEGER) * BB_SCALE + BB_SCALE - 1n;
 
 function showError(message) {
     const toast = document.getElementById('error-toast');
@@ -23,6 +25,61 @@ function appendTextCell(row, value, className = '') {
     cell.textContent = String(value ?? '');
     row.appendChild(cell);
     return cell;
+}
+
+function decimalToRational(value) {
+    const text = String(value).trim();
+    if (!text || text.length > 64) return null;
+    const match = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text);
+    if (!match) return null;
+    const exponent = Number(match[4] || 0);
+    if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 64) return null;
+    const fraction = match[3] || '';
+    const scale = fraction.length - exponent;
+    if (Math.abs(scale) > 128) return null;
+    let numerator = BigInt(`${match[2]}${fraction}`);
+    let denominator = 1n;
+    if (scale > 0) denominator = 10n ** BigInt(scale);
+    else if (scale < 0) numerator *= 10n ** BigInt(-scale);
+    if (match[1] === '-') numerator = -numerator;
+    return { numerator, denominator };
+}
+
+function parseBBUnits(value) {
+    const rational = decimalToRational(value);
+    if (!rational) return null;
+    const scaledNumerator = rational.numerator * BB_SCALE;
+    if (scaledNumerator % rational.denominator !== 0n) return null;
+    const units = scaledNumerator / rational.denominator;
+    return units >= -MAX_BB_UNITS && units <= MAX_BB_UNITS ? units : null;
+}
+
+function formatBBUnits(units) {
+    const sign = units < 0n ? '-' : '';
+    const absolute = units < 0n ? -units : units;
+    return `${sign}${absolute / BB_SCALE}.${(absolute % BB_SCALE).toString().padStart(8, '0')}`;
+}
+
+function formatBB(value) {
+    const units = parseBBUnits(value);
+    if (units === null) throw new TypeError('BB金额无效或超过8位小数');
+    return formatBBUnits(units);
+}
+
+function readMoneyInput(id, allowNegative = false) {
+    const value = document.getElementById(id).value.trim();
+    const units = parseBBUnits(value);
+    if (units === null || (allowNegative ? units === 0n : units <= 0n)) return null;
+    return value;
+}
+
+function calculateBBInterest(amount, rate, days) {
+    const amountUnits = parseBBUnits(amount);
+    const rateRational = decimalToRational(rate);
+    if (amountUnits === null || amountUnits < 0n || !rateRational ||
+        rateRational.numerator < 0n || rateRational.numerator > rateRational.denominator ||
+        !Number.isSafeInteger(days) || days < 0) throw new TypeError('BB计息参数无效');
+    return formatBBUnits(amountUnits * rateRational.numerator * BigInt(days) / rateRational.denominator);
 }
 
 async function request(path, method = 'GET', body = null) {
@@ -78,7 +135,7 @@ async function loadPublicData() {
                 div.appendChild(trip);
             }
             const text = document.createElement('span');
-            text.textContent = log.text;
+            text.textContent = log.text.replace(/(-?\d+(?:\.\d+)?)(?=\s*BB(?:币)?)/g, amount => formatBB(amount));
             div.appendChild(text);
             div.appendChild(document.createElement('br'));
             const time = document.createElement('span');
@@ -100,7 +157,7 @@ async function loadPublicData() {
             appendTextCell(tr, i + 1, 'py-2 font-bold text-slate-400');
             appendTextCell(tr, u.username, 'font-bold');
             appendTextCell(tr, u.trip, 'font-mono text-amber-700');
-            appendTextCell(tr, `${u.points} BB`, 'text-right font-black text-amber-700 text-sm');
+            appendTextCell(tr, `${formatBB(u.points)} BB`, 'text-right font-black text-amber-700 text-sm');
             tbody.appendChild(tr);
         });
     } catch (error) { console.error('加载财富榜失败:', error); }
@@ -150,7 +207,7 @@ async function checkLoginStatus() {
         } else {
             document.getElementById('main-panel').classList.remove('hidden');
             document.getElementById('bank-panel').classList.add('hidden');
-            document.getElementById('my-points').innerText = res.data.points;
+            document.getElementById('my-points').innerText = formatBB(res.data.points);
             const today = new Date().toISOString().split('T')[0];
             const signBtn = document.getElementById('signin-btn');
             if (res.data.last_sign_in === today) {
@@ -179,23 +236,25 @@ async function signIn() {
 }
 
 async function playDiceGame() {
-    const betAmount = parseInt(document.getElementById('game-bet').value);
+    const betAmount = readMoneyInput('game-bet');
     const choice = document.getElementById('game-choice').value;
-    if (!betAmount || betAmount <= 0) return alert('请输入有效赌注');
+    if (betAmount === null) return alert('请输入大于0且最多8位小数的赌注');
     const res = await request('/api/game/dice', 'POST', { betAmount, choice });
     const box = document.getElementById('game-result');
     box.classList.remove('hidden');
     box.className = `mt-3 text-center p-2 rounded-xl text-xs font-bold ${res.data.win ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
-    box.textContent = `🎲 ${res.data.diceResult}点 ${res.data.resultText}，${res.data.win ? '赢了' : '输了'} ${Math.abs(res.data.delta)} BB`;
+    const delta = String(res.data.delta).replace(/^-/, '');
+    box.textContent = `🎲 ${res.data.diceResult}点 ${res.data.resultText}，${res.data.win ? '赢了' : '输了'} ${formatBB(delta)} BB`;
     checkLoginStatus();
     loadPublicData();
 }
 
 // 红包
 async function createRedPacket() {
-    const totalAmount = parseInt(document.getElementById('packet-amount').value);
-    const count = parseInt(document.getElementById('packet-count').value);
-    if (!totalAmount || !count || count > totalAmount) return alert('请检查红包参数');
+    const totalAmount = readMoneyInput('packet-amount');
+    const count = Number(document.getElementById('packet-count').value);
+    const totalAmountUnits = totalAmount === null ? null : parseBBUnits(totalAmount);
+    if (totalAmountUnits === null || !Number.isSafeInteger(count) || count <= 0 || BigInt(count) > totalAmountUnits) return alert('请检查红包金额和个数');
     await request('/api/redpacket/create', 'POST', { totalAmount, count });
     checkLoginStatus();
     loadPublicData();
@@ -235,7 +294,7 @@ async function loadRedPackets() {
 }
 async function claimRedPacket(packet_id) {
     const res = await request('/api/redpacket/claim', 'POST', { packet_id });
-    alert(`抢到 ${res.data.amount} BB`);
+    alert(`抢到 ${formatBB(res.data.amount)} BB`);
     checkLoginStatus();
     loadPublicData();
     loadRedPackets();
@@ -244,8 +303,8 @@ async function claimRedPacket(packet_id) {
 // P2P
 async function applyLoan() {
     const lender_trip = document.getElementById('loan-trip').value.trim();
-    const amount = parseInt(document.getElementById('loan-amount').value);
-    if (!lender_trip || !amount) return alert('请填写完整信息');
+    const amount = readMoneyInput('loan-amount');
+    if (!lender_trip || amount === null) return alert('请填写有效金额（最多8位小数）');
     await request('/api/loan/apply', 'POST', { lender_trip, amount });
     checkLoginStatus();
     loadPublicData();
@@ -263,8 +322,8 @@ async function repay(id) {
 
 // 银行
 async function deposit() {
-    const amount = parseInt(document.getElementById('deposit-amount').value);
-    if (!amount || amount <= 0) return alert('请输入存款金额');
+    const amount = readMoneyInput('deposit-amount');
+    if (amount === null) return alert('请输入有效存款金额（最多8位小数）');
     await request('/api/bank/deposit', 'POST', { amount });
     alert('存款成功');
     document.getElementById('deposit-amount').value = '';
@@ -276,8 +335,8 @@ async function withdraw() {
     checkLoginStatus();
 }
 async function borrowFromBank() {
-    const amount = parseInt(document.getElementById('borrow-amount').value);
-    if (!amount || amount <= 0 || amount > 1000) return alert('借款金额需在1-1000之间');
+    const amount = readMoneyInput('borrow-amount');
+    if (amount === null || parseBBUnits(amount) > 1000n * BB_SCALE) return alert('借款金额需大于0且不超过1000 BB');
     await request('/api/bank/borrow', 'POST', { amount });
     alert('借款成功');
     document.getElementById('borrow-amount').value = '';
@@ -296,18 +355,18 @@ async function loadFinanceList() {
     tbody.replaceChildren();
     const now = window.serverNow || Date.now();  // 使用服务器时间
 
-    if (currentUserData.savings && currentUserData.savings.amount > 0) {
-        const days = Math.floor((now - currentUserData.savings.deposited_at) / 86400000);
-        const interest = Math.floor(currentUserData.savings.amount * currentUserData.deposit_rate * days);
+    if (currentUserData.savings && parseBBUnits(currentUserData.savings.amount) > 0n) {
+        const days = Math.max(0, Math.floor((now - currentUserData.savings.deposited_at) / 86400000));
+        const interest = calculateBBInterest(currentUserData.savings.amount, currentUserData.deposit_rate, days);
         const tr = document.createElement('tr');
         tr.className = "border-b text-emerald-700 bg-emerald-50/50";
         appendTextCell(tr, '🏦 存款', 'py-2 font-bold');
         appendTextCell(tr, `日利率 ${currentUserData.deposit_rate}，已存 ${days} 天`, 'py-2');
         const amountCell = appendTextCell(tr, '', 'py-2 font-bold');
-        amountCell.append(document.createTextNode(`${currentUserData.savings.amount} BB `));
+        amountCell.append(document.createTextNode(`${formatBB(currentUserData.savings.amount)} BB `));
         const interestLabel = document.createElement('span');
         interestLabel.className = 'text-[9px] text-emerald-500';
-        interestLabel.textContent = `(+${interest} 利息)`;
+        interestLabel.textContent = `(+${formatBB(interest)} 利息)`;
         amountCell.appendChild(interestLabel);
         const statusCell = appendTextCell(tr, '', 'py-2');
         const status = document.createElement('span');
@@ -326,16 +385,16 @@ async function loadFinanceList() {
     if (currentUserData.bank_loan) {
         const loan = currentUserData.bank_loan;
         const days = Math.floor((now - new Date(loan.created_at).getTime()) / 86400000);
-        const interest = Math.floor(loan.amount * loan.loan_rate * days);
+        const interest = calculateBBInterest(loan.amount, loan.loan_rate, Math.max(0, days));
         const tr = document.createElement('tr');
         tr.className = "border-b text-purple-700 bg-purple-50/50";
         appendTextCell(tr, '🏛️ 央行贷款', 'py-2 font-bold');
         appendTextCell(tr, `日息 ${loan.loan_rate}，已借 ${days} 天`, 'py-2');
         const amountCell = appendTextCell(tr, '', 'py-2 font-bold');
-        amountCell.append(document.createTextNode(`${loan.amount} BB `));
+        amountCell.append(document.createTextNode(`${formatBB(loan.amount)} BB `));
         const interestLabel = document.createElement('span');
         interestLabel.className = 'text-[9px] text-purple-500';
-        interestLabel.textContent = `(+${interest} 利息)`;
+        interestLabel.textContent = `(+${formatBB(interest)} 利息)`;
         amountCell.appendChild(interestLabel);
         const statusCell = appendTextCell(tr, '', 'py-2');
         const status = document.createElement('span');
@@ -359,7 +418,7 @@ async function loadFinanceList() {
             tr.className = "border-b text-slate-500";
             appendTextCell(tr, isB ? '📉 借款' : '📈 放贷', 'py-2');
             appendTextCell(tr, isB ? l.lender : l.borrower, 'py-2');
-            appendTextCell(tr, `${l.amount} BB`, 'py-2 font-bold text-amber-600');
+            appendTextCell(tr, `${formatBB(l.amount)} BB`, 'py-2 font-bold text-amber-600');
             const statusCell = appendTextCell(tr, '', 'py-2');
             const status = document.createElement('span');
             status.className = 'text-[10px]';
@@ -398,21 +457,21 @@ async function loadFinanceList() {
 async function loadBankStatus() {
     try {
         const res = await request('/api/bank/status');
-        document.getElementById('bank-balance').innerText = res.data.bankBalance;
+        document.getElementById('bank-balance').innerText = formatBB(res.data.bankBalance);
         document.getElementById('deposit-rate').value = res.data.depositRate;
         document.getElementById('loan-rate').value = res.data.loanRate;
         const depositorsList = document.getElementById('depositors-list');
         depositorsList.replaceChildren();
         res.data.depositors.forEach(d => {
             const item = document.createElement('div');
-            item.textContent = `${d.username} (${d.trip}) - 存款 ${d.savings.amount} BB`;
+            item.textContent = `${d.username} (${d.trip}) - 存款 ${formatBB(d.savings.amount)} BB`;
             depositorsList.appendChild(item);
         });
         const bankLoansList = document.getElementById('bank-loans-list');
         bankLoansList.replaceChildren();
         res.data.bankLoans.forEach(l => {
             const item = document.createElement('div');
-            item.textContent = `${l.borrower} 欠 ${l.amount} BB (日息 ${l.loan_rate})`;
+            item.textContent = `${l.borrower} 欠 ${formatBB(l.amount)} BB (日息 ${l.loan_rate})`;
             bankLoansList.appendChild(item);
         });
         document.getElementById('depositor-count').innerText = res.data.depositors.length;
@@ -428,8 +487,8 @@ async function updateRates() {
 }
 async function transfer() {
     const trip = document.getElementById('transfer-trip').value.trim();
-    const amount = parseInt(document.getElementById('transfer-amount').value);
-    if (!trip || isNaN(amount)) return alert('填写完整');
+    const amount = readMoneyInput('transfer-amount', true);
+    if (!trip || amount === null) return alert('请填写Trip和非零金额（最多8位小数）');
     await request('/api/bank/transfer', 'POST', { trip, amount });
     alert('转账成功');
     loadBankStatus();

@@ -3,27 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BB币（BBcoin）娱乐与动态数据中心</title>
+    <title>BBcoin · 生态数据面板</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 自定义样式 -->
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="bg-amber-50/20 text-slate-800 min-h-screen pb-12">
+<body class="text-slate-800 min-h-screen pb-12">
 
     <div id="error-toast" class="error-toast" role="alert" aria-live="assertive" hidden>
         <span id="error-toast-message"></span>
         <button id="dismiss-error-toast" type="button" aria-label="关闭错误提示">关闭</button>
     </div>
 
-    <div id="app" class="max-w-4xl mx-auto p-4 md:p-6">
+    <div id="app" class="max-w-7xl mx-auto p-4 md:p-8">
         <!-- Header -->
-        <header class="flex justify-between items-center bg-white p-4 rounded-2xl shadow-xs border border-amber-100 mb-6">
-            <div class="flex items-center gap-3">
-                <h1 class="text-2xl font-black text-amber-500 flex items-center gap-1.5 tracking-wider">
-                    🪙 BBcoin <span class="text-xs bg-amber-500 text-white px-2 py-0.5 rounded-md font-normal">生态数据面板</span>
-                </h1>
-                <a href="help.html" class="text-sm text-slate-500 hover:text-amber-600 underline font-medium ml-4">❓ 使用说明</a>
+        <header class="site-header flex justify-between items-center bg-white p-4 rounded-2xl shadow-xs border border-amber-100 mb-6">
+            <div class="flex flex-col items-start gap-1">
+                <div class="flex items-center gap-3">
+                    <h1 class="text-2xl font-black text-amber-500 flex items-center gap-1.5 tracking-wider">
+                        🪙 BBcoin <span class="text-xs bg-amber-500 text-white px-2 py-0.5 rounded-md font-normal">生态数据面板</span>
+                    </h1>
+                    <a href="help.html" class="text-sm text-slate-500 hover:text-amber-600 underline font-medium ml-4">❓ 使用说明</a>
+                </div>
+                <p class="text-xs text-slate-500">金额精确至 8 位小数 · 利息向下取整至最小单位</p>
             </div>
             <div class="text-sm">
                 <div id="user-info" class="hidden flex items-center gap-3">
@@ -62,7 +65,7 @@
 
         <!-- 注册登录 -->
         <div id="auth-panel" class="grid md:grid-cols-2 gap-6 mb-6">
-            <div class="bg-white p-5 rounded-2xl border border-slate-100">
+            <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
                 <h2 class="text-sm font-bold mb-3 text-slate-600">🔑 登录 BBcoin（使用 Trip）</h2>
                 <div class="space-y-2">
                     <input type="text" id="login-trip" placeholder="6位Trip识别码" maxlength="6" class="w-full p-2 border border-slate-200 rounded-xl text-sm font-mono">
@@ -70,7 +73,7 @@
                     <button onclick="login()" class="w-full bg-amber-500 text-white p-2 rounded-xl text-sm font-bold cursor-pointer">进入控制台</button>
                 </div>
             </div>
-            <div class="bg-white p-5 rounded-2xl border border-slate-100">
+            <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
                 <h2 class="text-sm font-bold mb-3 text-slate-600">📝 新人开户 (内含100体验金)</h2>
                 <div class="space-y-2">
                     <input type="text" id="reg-username" placeholder="用户名" class="w-full p-2 border border-slate-200 rounded-xl text-sm">
@@ -84,11 +87,11 @@
         <!-- 普通用户面板 -->
         <div id="main-panel" class="hidden space-y-6 mb-6">
             <!-- 资产看板 -->
-            <div class="bg-gradient-to-r from-amber-500 to-orange-500 text-white p-5 rounded-2xl shadow-xs flex justify-between items-center">
+            <div class="asset-banner bg-gradient-to-r from-amber-500 to-orange-500 text-white p-5 rounded-2xl shadow-xs flex justify-between items-center">
                 <div>
                     <p class="text-amber-100 text-xs">可用钱包余额</p>
                     <h3 class="text-3xl font-black mt-0.5 drop-shadow-md">
-                        <span id="my-points" class="text-white">0</span> <span class="text-lg font-light text-amber-200">BB</span>
+                        <span id="my-points" class="text-white">0.00000000</span> <span class="text-lg font-light text-amber-200">BB</span>
                     </h3>
                 </div>
                 <button onclick="signIn()" id="signin-btn" class="bg-white text-orange-600 px-4 py-2 rounded-xl font-bold text-sm cursor-pointer shadow-md">📅 每日打卡 (+20 BB)</button>
@@ -96,10 +99,10 @@
 
             <!-- 娱乐城对赌与红包区 -->
             <div class="grid md:grid-cols-2 gap-6">
-                <div class="bg-white p-5 rounded-2xl border border-slate-100">
+                <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
                     <h3 class="font-bold text-slate-700 text-sm mb-2">🎲 宿命单双对赌机</h3>
                     <div class="flex gap-2 mb-2">
-                        <input type="number" id="game-bet" placeholder="赌本数量" class="w-full p-2 border border-slate-200 rounded-xl text-sm">
+                        <input type="number" id="game-bet" step="0.00000001" placeholder="赌本数量（最多8位小数）" class="w-full p-2 border border-slate-200 rounded-xl text-sm">
                         <select id="game-choice" class="p-2 border border-slate-200 rounded-xl text-sm bg-slate-50 font-bold">
                             <option value="ODD">下注【单】</option>
                             <option value="EVEN">下注【双】</option>
@@ -108,10 +111,10 @@
                     <button onclick="playDiceGame()" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-3 rounded-xl text-base font-extrabold cursor-pointer shadow-lg hover:scale-105 transition-transform">🚀 启动骰子！买定离手</button>
                     <div id="game-result" class="hidden mt-3 text-center p-2 rounded-xl text-xs font-bold"></div>
                 </div>
-                <div class="bg-white p-5 rounded-2xl border border-slate-100">
+                <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
                     <h3 class="font-bold text-slate-700 text-sm mb-2">🧧 空投拼手气盲盒红包</h3>
                     <div class="grid grid-cols-2 gap-2 mb-2">
-                        <input type="number" id="packet-amount" placeholder="BB币总额" class="w-full p-2 border border-slate-200 rounded-xl text-sm">
+                        <input type="number" id="packet-amount" step="0.00000001" placeholder="BB币总额" class="w-full p-2 border border-slate-200 rounded-xl text-sm">
                         <input type="number" id="packet-count" placeholder="分发个数" class="w-full p-2 border border-slate-200 rounded-xl text-sm">
                     </div>
                     <button onclick="createRedPacket()" class="w-full bg-gradient-to-r from-rose-500 to-pink-500 text-white p-3 rounded-xl text-base font-extrabold cursor-pointer shadow-lg hover:scale-105 transition-transform">🧧 一键封装塞入广场</button>
@@ -119,7 +122,7 @@
             </div>
 
             <!-- 红包广场 -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-100">
+            <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
                 <h3 class="font-bold text-slate-700 text-sm mb-3">✨ 全球活跃红包空投区</h3>
                 <div id="packet-square" class="grid sm:grid-cols-2 gap-3"></div>
             </div>
@@ -127,13 +130,13 @@
             <!-- 整合的银行与借贷板块 -->
             <div class="space-y-4">
                 <div class="grid md:grid-cols-2 gap-6">
-                    <div class="bg-white p-5 rounded-2xl border border-amber-200">
+                    <div class="dashboard-card bg-white p-5 rounded-2xl border border-amber-200">
                         <h3 class="font-bold text-amber-700 text-sm mb-3">🏦 中央银行服务</h3>
                         <div class="space-y-3 text-xs">
                             <div>
                                 <p class="font-bold">💰 存款生息</p>
                                 <div class="flex gap-2 mt-1">
-                                    <input type="number" id="deposit-amount" placeholder="存款金额" class="flex-1 p-2 border border-slate-200 rounded-lg">
+                                    <input type="number" id="deposit-amount" step="0.00000001" placeholder="存款金额" class="flex-1 p-2 border border-slate-200 rounded-lg">
                                     <button onclick="deposit()" class="bg-emerald-600 text-white px-3 py-2 rounded-lg font-bold whitespace-nowrap">存入</button>
                                 </div>
                                 <button onclick="withdraw()" class="mt-2 w-full bg-amber-500 text-white px-2 py-1.5 rounded-lg">取回存款（本息）</button>
@@ -141,7 +144,7 @@
                             <div class="border-t pt-3">
                                 <p class="font-bold">💳 贷款（最高1000）</p>
                                 <div class="flex gap-2 mt-1">
-                                    <input type="number" id="borrow-amount" placeholder="借款金额" class="flex-1 p-2 border border-slate-200 rounded-lg">
+                                    <input type="number" id="borrow-amount" step="0.00000001" placeholder="借款金额" class="flex-1 p-2 border border-slate-200 rounded-lg">
                                     <button onclick="borrowFromBank()" class="bg-purple-600 text-white px-3 py-2 rounded-lg font-bold whitespace-nowrap">借款</button>
                                 </div>
                                 <button onclick="repayBankLoan()" class="mt-2 w-full bg-cyan-600 text-white px-2 py-1.5 rounded-lg">偿还央行贷款（本息）</button>
@@ -149,17 +152,17 @@
                         </div>
                     </div>
 
-                    <div class="bg-white p-5 rounded-2xl border border-slate-100">
+                    <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
                         <h3 class="font-bold text-slate-700 text-sm mb-3">📝 跨Trip借条申请</h3>
                         <div class="space-y-3 text-xs">
                             <input type="text" id="loan-trip" placeholder="授信人 6位 Trip 码" class="w-full p-2 border border-slate-200 rounded-lg font-mono">
-                            <input type="number" id="loan-amount" placeholder="求借 BB 数量" class="w-full p-2 border border-slate-200 rounded-lg">
+                            <input type="number" id="loan-amount" step="0.00000001" placeholder="求借 BB 数量" class="w-full p-2 border border-slate-200 rounded-lg">
                             <button onclick="applyLoan()" class="w-full bg-slate-800 text-white p-2 rounded-lg font-bold cursor-pointer">呈递数字借条</button>
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl border border-slate-100">
+                <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
                     <h3 class="font-bold text-xs text-slate-700 mb-3">📜 我的财务明细</h3>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-[11px]">
@@ -181,9 +184,9 @@
 
         <!-- 中央银行管理面板 -->
         <div id="bank-panel" class="hidden space-y-6 mb-6">
-            <div class="bg-yellow-50 border-2 border-yellow-400 p-5 rounded-2xl">
+            <div class="dashboard-card bank-summary bg-yellow-50 border-2 border-yellow-400 p-5 rounded-2xl">
                 <h2 class="text-xl font-black text-yellow-700 mb-2">🏦 BB 中央银行管理台</h2>
-                <p class="text-sm text-yellow-600">央行余额：<span id="bank-balance" class="font-bold text-lg">0</span> BB</p>
+                <p class="text-sm text-yellow-600">央行余额：<span id="bank-balance" class="font-bold text-lg">0.00000000</span> BB</p>
                 <div class="flex gap-4 mt-2 text-xs">
                     <span>存款日利率：<input id="deposit-rate" type="number" step="0.0001" class="w-20 border rounded p-1" /></span>
                     <span>贷款日利率：<input id="loan-rate" type="number" step="0.0001" class="w-20 border rounded p-1" /></span>
@@ -192,17 +195,17 @@
             </div>
 
             <div class="grid md:grid-cols-2 gap-6">
-                <div class="bg-white p-5 rounded-2xl border">
+                <div class="dashboard-card bg-white p-5 rounded-2xl border">
                     <h3 class="font-bold text-sm mb-2">💸 转账 / 强制平账</h3>
                     <div class="flex gap-2 mb-2">
                         <input type="text" id="transfer-trip" placeholder="用户Trip" class="flex-1 p-2 border rounded text-sm">
-                        <input type="number" id="transfer-amount" placeholder="金额（+发/-收）" class="w-28 p-2 border rounded text-sm">
+                        <input type="number" id="transfer-amount" step="0.00000001" placeholder="金额（+发/-收）" class="w-36 p-2 border rounded text-sm">
                         <button onclick="transfer()" class="bg-indigo-600 text-white px-3 py-2 rounded text-sm font-bold">执行</button>
                     </div>
                     <button onclick="forceClear()" class="bg-red-500 text-white px-3 py-1 rounded text-xs">强制平账（清除该用户央行贷款）</button>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl border">
+                <div class="dashboard-card bg-white p-5 rounded-2xl border">
                     <h3 class="font-bold text-sm mb-2">📊 央行概览</h3>
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         <div>存款用户：<span id="depositor-count">0</span></div>
@@ -212,11 +215,11 @@
             </div>
 
             <div class="grid md:grid-cols-2 gap-6">
-                <div class="bg-white p-5 rounded-2xl border">
+                <div class="dashboard-card bg-white p-5 rounded-2xl border">
                     <h3 class="font-bold text-sm mb-2">📥 当前存款用户</h3>
                     <div id="depositors-list" class="text-xs space-y-1"></div>
                 </div>
-                <div class="bg-white p-5 rounded-2xl border">
+                <div class="dashboard-card bg-white p-5 rounded-2xl border">
                     <h3 class="font-bold text-sm mb-2">📤 央行贷款清单</h3>
                     <div id="bank-loans-list" class="text-xs space-y-1"></div>
                 </div>
@@ -225,7 +228,7 @@
 
         <!-- 公开数据中心 -->
         <div class="grid md:grid-cols-5 gap-6">
-            <div class="bg-white p-5 rounded-2xl border border-amber-100 md:col-span-3">
+            <div class="dashboard-card bg-white p-5 rounded-2xl border border-amber-100 md:col-span-3">
                 <div class="flex justify-between items-center mb-3">
                     <h2 class="text-md font-black text-slate-700">🏆 BBcoin 财富至尊榜</h2>
                     <span class="text-[10px] text-slate-400">公开透明</span>
@@ -235,7 +238,7 @@
                     <tbody id="leaderboard-tbody"></tbody>
                 </table>
             </div>
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 md:col-span-2 flex flex-col">
+            <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-200 md:col-span-2 flex flex-col">
                 <div class="flex justify-between items-center mb-3 border-b pb-2">
                     <h2 class="text-md font-black text-slate-700">📡 全网实时流水</h2>
                     <span class="w-2 h-2 bg-emerald-500 rounded-full pulse-dot"></span>

@@ -1,6 +1,144 @@
-body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+:root {
+    color-scheme: light;
+    font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-variant-numeric: tabular-nums;
 }
+
+body {
+    background:
+        radial-gradient(ellipse at 12% 0%, rgb(251 191 36 / 0.13), transparent 34rem),
+        radial-gradient(ellipse at 92% 10%, rgb(99 102 241 / 0.08), transparent 30rem),
+        #f6f7fb;
+}
+
+#app {
+    max-width: 1440px;
+}
+
+#app > .site-header {
+    position: relative;
+    gap: 1.25rem;
+    padding: 1.125rem 1.375rem;
+    border: 1px solid rgb(226 232 240 / 0.8);
+    border-radius: 1.5rem;
+    background: rgb(255 255 255 / 0.88);
+    box-shadow: 0 12px 40px rgb(15 23 42 / 0.06);
+    backdrop-filter: blur(16px);
+}
+
+#app > .site-header h1 {
+    color: #d97706;
+    letter-spacing: -0.035em;
+}
+
+#app .dashboard-card {
+    border-color: #e8ebf2;
+    border-radius: 1.25rem;
+    background: rgb(255 255 255 / 0.94);
+    box-shadow: 0 8px 26px rgb(15 23 42 / 0.045);
+    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+#app .dashboard-card:hover {
+    border-color: #dce1eb;
+    box-shadow: 0 12px 32px rgb(15 23 42 / 0.07);
+}
+
+#app .asset-banner {
+    position: relative;
+    overflow: hidden;
+    min-height: 148px;
+    padding: 1.75rem;
+    border: 1px solid rgb(255 255 255 / 0.2);
+    border-radius: 1.5rem;
+    background: linear-gradient(120deg, #d97706, #f97316 58%, #fb7185);
+    box-shadow: 0 18px 40px rgb(234 88 12 / 0.2);
+}
+
+#app .asset-banner::after {
+    position: absolute;
+    top: -5rem;
+    right: 12%;
+    width: 16rem;
+    height: 16rem;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2rem rgb(255 255 255 / 0.04), 0 0 0 4rem rgb(255 255 255 / 0.035);
+    content: "";
+    pointer-events: none;
+}
+
+#app .asset-banner > * {
+    position: relative;
+    z-index: 1;
+}
+
+#app input,
+#app select {
+    min-height: 2.625rem;
+    border-color: #dfe4ec;
+    border-radius: 0.75rem;
+    background-color: #fbfcfe;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+#app input::placeholder {
+    color: #9aa4b2;
+}
+
+#app input:focus,
+#app select:focus {
+    border-color: #f59e0b;
+    outline: none;
+    background-color: #fff;
+    box-shadow: 0 0 0 4px rgb(245 158 11 / 0.14);
+}
+
+#app button {
+    min-height: 2.5rem;
+    border-radius: 0.75rem;
+    transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+#app button:hover:not(:disabled) {
+    filter: brightness(1.04);
+}
+
+#app button:focus-visible,
+#app a:focus-visible {
+    outline: 3px solid rgb(245 158 11 / 0.55);
+    outline-offset: 3px;
+}
+
+#app table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+#app th {
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+#app td,
+#app th {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+}
+
+#app tbody tr:last-child {
+    border-bottom-width: 0;
+}
+
+#app .log-container {
+    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-width: thin;
+}
+
 .error-toast {
     position: fixed;
     z-index: 50;
@@ -14,53 +152,95 @@ body {
     padding: 0.875rem 1rem;
     transform: translateX(-50%);
     border: 1px solid #fecaca;
-    border-radius: 0.75rem;
+    border-radius: 0.875rem;
     background: #fff1f2;
     color: #9f1239;
-    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+    box-shadow: 0 16px 36px rgb(15 23 42 / 0.16);
 }
+
 .error-toast[hidden] {
     display: none;
 }
+
 .error-toast button {
     flex-shrink: 0;
     font-weight: 700;
 }
+
 .update-modal {
     width: min(28rem, calc(100% - 2rem));
     max-height: calc(100% - 2rem);
     padding: 0;
     border: 1px solid #e0e7ff;
-    border-radius: 1rem;
+    border-radius: 1.25rem;
     color: inherit;
     box-shadow: 0 24px 48px -12px rgb(15 23 42 / 0.3);
 }
+
 .update-modal::backdrop {
     background: rgb(15 23 42 / 0.55);
-    backdrop-filter: blur(3px);
+    backdrop-filter: blur(4px);
 }
-.bb-coin-text {
-    text-shadow: 0 1px 2px rgba(0,0,0,0.1);
-}
+
 .log-container::-webkit-scrollbar {
-    width: 4px;
+    width: 5px;
 }
+
 .log-container::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
     border-radius: 4px;
+    background-color: #cbd5e1;
 }
+
 .pulse-dot {
     animation: pulse 2s infinite;
 }
+
 @keyframes pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.4; }
 }
-button:active {
-    transform: scale(0.97);
-    transition: transform 0.1s;
+
+@media (max-width: 640px) {
+    #app > .site-header {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 1rem;
+    }
+
+    #app > .site-header > div:first-child {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    #app > .site-header a {
+        margin-left: 0;
+    }
+
+    #user-info {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    #app .asset-banner {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 1.25rem;
+        padding: 1.375rem;
+    }
+
+    #app .asset-banner h3 {
+        font-size: 1.5rem;
+    }
 }
-input:focus, select:focus {
-    outline: 2px solid #f59e0b;
-    outline-offset: 1px;
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
