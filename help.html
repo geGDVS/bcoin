@@ -1,68 +1,109 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BBcoin 使用说明</title>
+    <title>BBcoin · 使用说明</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="bg-amber-50/20 text-slate-800 min-h-screen p-4">
-    <div class="max-w-3xl mx-auto bg-white rounded-3xl shadow-lg p-6 md:p-8">
-        <h1 class="text-2xl font-black text-amber-500 mb-6">❓ BBcoin 使用说明</h1>
+<body class="min-h-screen pb-12">
+    <main id="app" class="max-w-5xl mx-auto p-4 md:p-8">
+        <header class="site-header flex justify-between items-center p-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-black">❓ BBcoin · 使用说明</h1>
+                <p class="mt-2 text-xs text-slate-500">账户、银行与面板功能指南</p>
+            </div>
+            <nav class="flex items-center gap-2" aria-label="页面操作">
+                <a href="index.html" class="header-action">返回主面板</a>
+                <button id="theme-toggle" type="button" class="theme-toggle">☀️ 亮色模式</button>
+            </nav>
+        </header>
 
-        <div class="space-y-5 text-sm leading-relaxed">
-            <section>
-                <h2 class="font-bold text-slate-700 text-lg mb-2">BB 币精度</h2>
-                <p>所有金额支持最多<strong>8 位小数</strong>（最小单位 0.00000001 BB）；存款与贷款利息按完整天数计算，并向下取整到最小单位。</p>
+        <section class="dashboard-card p-5 md:p-6 mb-5">
+            <h2 class="text-lg font-black mb-2">BB 币精度</h2>
+            <p class="text-sm leading-6">
+                所有金额支持最多 <strong>8 位小数</strong>，最小单位为 0.00000001 BB。存款与贷款利息按完整天数计算，并向下取整至最小单位。
+            </p>
+        </section>
+
+        <div class="grid md:grid-cols-2 gap-5">
+            <section class="dashboard-card p-5">
+                <h2 class="font-bold text-base mb-3">1. 注册与登录</h2>
+                <div class="space-y-2 text-sm leading-6">
+                    <p>新用户填写用户名、密码和 hack.chat Trip 识别码，注册成功可获得 100 BB 体验金。</p>
+                    <p>已注册用户使用 Trip 识别码和密码登录，无需输入用户名。</p>
+                </div>
             </section>
 
-            <section>
-                <h2 class="font-bold text-slate-700 text-lg mb-2">1. 注册与登录</h2>
-                <p>新用户需要填写<strong>用户名、密码和hack.chat的Trip识别码</strong>。注册成功即获<strong>100 BB币体验金</strong>。</p>
-                <p>已注册用户通过<strong>Trip识别码 + 密码</strong>登录，无需输入用户名。</p>
+            <section class="dashboard-card p-5">
+                <h2 class="font-bold text-base mb-3">2. 每日签到</h2>
+                <p class="text-sm leading-6">登录后点击资产面板上的“每日打卡”，每天可领取 20 BB，当天只能领取一次。</p>
             </section>
 
-            <section>
-                <h2 class="font-bold text-slate-700 text-lg mb-2">2. 每日签到</h2>
-                <p>登录后点击顶部“每日打卡”按钮，每天可领取<strong>20 BB币</strong>，当天只能领取一次。</p>
+            <section class="dashboard-card p-5">
+                <h2 class="font-bold text-base mb-3">3. 单双对赌机</h2>
+                <p class="text-sm leading-6">输入赌本并选择押“单”或“双”。系统掷出 1 至 6 点，猜中赢取等额 BB，猜错则损失赌本；盈亏由中央银行结算。</p>
             </section>
 
-            <section>
-                <h2 class="font-bold text-slate-700 text-lg mb-2">3. 单双对赌机</h2>
-                <p>输入赌本数量，选择押“单”或“双”。系统掷骰子（1~6点），猜中赢取等额BB币，猜错则损失赌本。<strong>所有盈亏由中央银行结算。</strong></p>
+            <section class="dashboard-card p-5">
+                <h2 class="font-bold text-base mb-3">4. 拼手气红包</h2>
+                <p class="text-sm leading-6">设置红包总额和个数即可创建空投。其他用户可在红包广场领取随机金额，红包领完后不再显示。</p>
             </section>
 
-            <section>
-                <h2 class="font-bold text-slate-700 text-lg mb-2">4. 拼手气红包</h2>
-                <p>花费BB币创建红包（可设定总金额和个数），其他用户可从广场抢红包。抢到的金额随机。红包被抢完会自动消失。</p>
-            </section>
-
-            <section>
-                <h2 class="font-bold text-slate-700 text-lg mb-2">5. 中央银行服务</h2>
-                <p>中央银行提供<strong>存款生息</strong>和<strong>贷款</strong>功能：</p>
-                <ul class="list-disc list-inside ml-4 space-y-1">
-                    <li><strong>存款</strong>：将BB币存入银行，按日利率累计利息，随时可取回本息。</li>
-                    <li><strong>贷款</strong>：可向银行借款（最高1000 BB），按日息计息，还款时需支付本息合计。</li>
+            <section class="dashboard-card p-5 md:col-span-2">
+                <h2 class="font-bold text-base mb-3">5. 中央银行服务</h2>
+                <p class="text-sm leading-6 mb-3">中央银行提供存款生息和贷款服务，当前存款及贷款状态会显示在“我的财务明细”中。</p>
+                <ul class="list-disc list-inside space-y-2 text-sm leading-6">
+                    <li><strong>存款</strong>：按日利率累计利息，可随时取回本金和利息。</li>
+                    <li><strong>贷款</strong>：最高借款 1000 BB，按日息计息，还款时需支付本息。</li>
+                    <li><strong>央行 Trip</strong>：BANK01。</li>
                 </ul>
-                <p>存款和贷款状态显示在“我的财务明细”表格中，可直接操作取款或还款。</p>
-                <p>中央银行Trip为<strong>BANK01</strong>。</p>
             </section>
 
-            <section>
-                <h2 class="font-bold text-slate-700 text-lg mb-2">6. P2P 借条</h2>
-                <p>用户间可通过Trip码互相借贷。借款人向指定授信人发起借款申请，授信人可选择放款或拒绝。还款时通过“我的财务明细”操作。</p>
+            <section class="dashboard-card p-5">
+                <h2 class="font-bold text-base mb-3">6. P2P 借条</h2>
+                <p class="text-sm leading-6">借款人通过 Trip 码向授信人申请借款，由授信人选择放款或拒绝。已批准的借款可在财务明细中还款。</p>
             </section>
 
-            <section>
-                <h2 class="font-bold text-slate-700 text-lg mb-2">7. 公开数据</h2>
-                <p>页面下方展示<strong>财富榜</strong>（所有用户资产排名）和<strong>全网实时流水</strong>（最近50条系统操作记录），无需登录即可查看。</p>
+            <section class="dashboard-card p-5">
+                <h2 class="font-bold text-base mb-3">7. 财务记录删除</h2>
+                <p class="text-sm leading-6">已还清的 P2P 借款记录可由借款人或放贷人删除；已还清的央行借款记录可由借款人删除。未还清记录不可删除；删除仅清除历史记录，不改变余额，也不会出现在全网实时流水。操作不可恢复。</p>
+            </section>
+
+            <section class="dashboard-card p-5">
+                <h2 class="font-bold text-base mb-3">8. 面板外观</h2>
+                <p class="text-sm leading-6">使用页面顶部的亮暗模式按钮切换主题，选择会自动保存。钱包余额会以逐位滚动动画显示。</p>
+            </section>
+
+            <section class="dashboard-card p-5">
+                <h2 class="font-bold text-base mb-3">9. 公开数据</h2>
+                <p class="text-sm leading-6">页面下方展示财富榜和最近 50 条全网实时流水，无需登录即可查看。删除借贷记录不会写入这份公开流水。</p>
             </section>
         </div>
 
-        <div class="mt-8 text-center">
-            <a href="index.html" class="inline-block bg-amber-500 text-white px-6 py-3 rounded-xl font-bold hover:bg-amber-600 transition text-base">返回主面板</a>
-        </div>
-    </div>
+        <footer class="flex justify-center gap-3 mt-6">
+            <a href="index.html" class="header-action">返回主面板</a>
+            <a href="changelog.html" class="header-action">查看更新日志</a>
+        </footer>
+    </main>
+    <script>
+        (() => {
+            const themeKey = 'bbcoin_theme';
+            const toggle = document.getElementById('theme-toggle');
+            const setTheme = theme => {
+                const isLight = theme === 'light';
+                document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+                toggle.textContent = isLight ? '🌙 暗色模式' : '☀️ 亮色模式';
+                toggle.setAttribute('aria-label', isLight ? '切换到暗色模式' : '切换到亮色模式');
+            };
+            setTheme(localStorage.getItem(themeKey));
+            toggle.addEventListener('click', () => {
+                const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+                setTheme(theme);
+                localStorage.setItem(themeKey, theme);
+            });
+        })();
+    </script>
 </body>
 </html>

@@ -66,6 +66,72 @@ function formatBB(value) {
     return formatBBUnits(units);
 }
 
+function renderRollingNumber(element, value) {
+    const text = String(value);
+    const previousText = element.dataset.rollingValue;
+    if (previousText === text) return;
+    if (previousText === undefined || previousText.length !== text.length) {
+        element.replaceChildren();
+        let digitIndex = 0;
+        [...text].forEach(character => {
+            if (!/\d/.test(character)) {
+                const separator = document.createElement('span');
+                separator.textContent = character;
+                element.appendChild(separator);
+                return;
+            }
+
+            const reel = document.createElement('span');
+            reel.className = 'digit-reel';
+            reel.setAttribute('aria-hidden', 'true');
+            const track = document.createElement('span');
+            track.className = 'digit-reel-track';
+            track.dataset.position = '10';
+            for (let digit = 0; digit < 30; digit++) {
+                const cell = document.createElement('span');
+                cell.textContent = digit % 10;
+                track.appendChild(cell);
+            }
+            track.style.transform = 'translateY(-10em)';
+            track.style.transitionDelay = `${digitIndex * 35}ms`;
+            reel.appendChild(track);
+            element.appendChild(reel);
+            digitIndex += 1;
+        });
+        element.setAttribute('aria-label', text);
+        requestAnimationFrame(() => {
+            if (element.dataset.rollingValue !== text) return;
+            const digits = text.replace(/\D/g, '');
+            [...element.querySelectorAll('.digit-reel-track')].forEach((track, index) => {
+                const targetDigit = Number(digits[index]);
+                if (!Number.isInteger(targetDigit)) return;
+                track.dataset.position = String(10 + targetDigit);
+                track.style.transform = `translateY(-${10 + targetDigit}em)`;
+            });
+        });
+    } else {
+        const oldDigits = previousText.replace(/\D/g, '');
+        const newDigits = text.replace(/\D/g, '');
+        const tracks = element.querySelectorAll('.digit-reel-track');
+        let digitIndex = 0;
+        tracks.forEach(track => {
+            const currentDigit = Number(oldDigits[digitIndex]);
+            const targetDigit = Number(newDigits[digitIndex]);
+            let position = Number(track.dataset.position);
+            let difference = (targetDigit - currentDigit + 10) % 10;
+            if (difference > 5) difference -= 10;
+            if (position < 5 || position > 24) position = 10 + currentDigit;
+            position += difference;
+            track.style.transitionDelay = `${digitIndex * 12}ms`;
+            track.dataset.position = String(position);
+            track.style.transform = `translateY(-${position}em)`;
+            digitIndex += 1;
+        });
+        element.setAttribute('aria-label', text);
+    }
+    element.dataset.rollingValue = text;
+}
+
 function readMoneyInput(id, allowNegative = false) {
     const value = document.getElementById(id).value.trim();
     const units = parseBBUnits(value);
@@ -98,13 +164,28 @@ async function request(path, method = 'GET', body = null) {
     return data;
 }
 
+function applyTheme(theme) {
+    const isLight = theme === 'light';
+    document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+    const toggle = document.getElementById('theme-toggle');
+    toggle.textContent = isLight ? '🌙 暗色模式' : '☀️ 亮色模式';
+    toggle.setAttribute('aria-label', isLight ? '切换到暗色模式' : '切换到亮色模式');
+}
+
 window.onload = () => {
     document.getElementById('dismiss-error-toast').addEventListener('click', () => {
         document.getElementById('error-toast').hidden = true;
     });
+    const savedTheme = localStorage.getItem('bbcoin_theme');
+    applyTheme(savedTheme === 'light' ? 'light' : 'dark');
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+        const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        applyTheme(theme);
+        localStorage.setItem('bbcoin_theme', theme);
+    });
     const updateNotice = document.getElementById('update-notice');
     const dismissUpdateNotice = document.getElementById('dismiss-update-notice');
-    const updateNoticeKey = 'bbcoin_update_notice_v1.1.1';
+    const updateNoticeKey = 'bbcoin_update_notice_v1.3.0';
     if (localStorage.getItem(updateNoticeKey) !== 'dismissed') updateNotice.showModal();
     dismissUpdateNotice.addEventListener('click', () => updateNotice.close());
     updateNotice.addEventListener('close', () => localStorage.setItem(updateNoticeKey, 'dismissed'));
@@ -207,7 +288,7 @@ async function checkLoginStatus() {
         } else {
             document.getElementById('main-panel').classList.remove('hidden');
             document.getElementById('bank-panel').classList.add('hidden');
-            document.getElementById('my-points').innerText = formatBB(res.data.points);
+            renderRollingNumber(document.getElementById('my-points'), formatBB(res.data.points));
             const today = new Date().toISOString().split('T')[0];
             const signBtn = document.getElementById('signin-btn');
             if (res.data.last_sign_in === today) {
@@ -319,6 +400,12 @@ async function repay(id) {
     checkLoginStatus();
     loadPublicData();
 }
+async function deleteRepaidLoan(id) {
+    if (!confirm('确定永久删除这条已还清的借贷记录？删除后无法恢复。')) return;
+    await request('/api/loan/delete', 'POST', { loan_id: id });
+    await loadFinanceList();
+    loadPublicData();
+}
 
 // 银行
 async function deposit() {
@@ -359,7 +446,7 @@ async function loadFinanceList() {
         const days = Math.max(0, Math.floor((now - currentUserData.savings.deposited_at) / 86400000));
         const interest = calculateBBInterest(currentUserData.savings.amount, currentUserData.deposit_rate, days);
         const tr = document.createElement('tr');
-        tr.className = "border-b text-emerald-700 bg-emerald-50/50";
+        tr.className = 'border-b finance-deposit-row';
         appendTextCell(tr, '🏦 存款', 'py-2 font-bold');
         appendTextCell(tr, `日利率 ${currentUserData.deposit_rate}，已存 ${days} 天`, 'py-2');
         const amountCell = appendTextCell(tr, '', 'py-2 font-bold');
@@ -387,7 +474,7 @@ async function loadFinanceList() {
         const days = Math.floor((now - new Date(loan.created_at).getTime()) / 86400000);
         const interest = calculateBBInterest(loan.amount, loan.loan_rate, Math.max(0, days));
         const tr = document.createElement('tr');
-        tr.className = "border-b text-purple-700 bg-purple-50/50";
+        tr.className = 'border-b finance-loan-row';
         appendTextCell(tr, '🏛️ 央行贷款', 'py-2 font-bold');
         appendTextCell(tr, `日息 ${loan.loan_rate}，已借 ${days} 天`, 'py-2');
         const amountCell = appendTextCell(tr, '', 'py-2 font-bold');
@@ -444,6 +531,13 @@ async function loadFinanceList() {
                 repayButton.textContent = '还款';
                 repayButton.addEventListener('click', () => repay(l.id));
                 actionCell.appendChild(repayButton);
+            } else if (l.status === 'REPAID') {
+                const deleteButton = document.createElement('button');
+                deleteButton.className = 'bg-red-600 text-white text-[9px] px-2 py-1 cursor-pointer';
+                deleteButton.textContent = '删除';
+                deleteButton.setAttribute('aria-label', '永久删除已还清的借贷记录');
+                deleteButton.addEventListener('click', () => deleteRepaidLoan(l.id));
+                actionCell.appendChild(deleteButton);
             } else {
                 actionCell.textContent = '--';
             }
@@ -457,7 +551,7 @@ async function loadFinanceList() {
 async function loadBankStatus() {
     try {
         const res = await request('/api/bank/status');
-        document.getElementById('bank-balance').innerText = formatBB(res.data.bankBalance);
+        renderRollingNumber(document.getElementById('bank-balance'), formatBB(res.data.bankBalance));
         document.getElementById('deposit-rate').value = res.data.depositRate;
         document.getElementById('loan-rate').value = res.data.loanRate;
         const depositorsList = document.getElementById('depositors-list');

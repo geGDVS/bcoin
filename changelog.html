@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BBcoin · 更新日志</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="min-h-screen pb-12">
+    <main id="app" class="max-w-4xl mx-auto p-4 md:p-8">
+        <header class="site-header flex justify-between items-center p-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-black">🪙 BBcoin · 更新日志</h1>
+                <p class="mt-2 text-xs text-slate-500">版本记录与功能变更</p>
+            </div>
+            <nav class="flex items-center gap-2" aria-label="页面操作">
+                <a href="index.html" class="header-action">返回主面板</a>
+                <button id="theme-toggle" type="button" class="theme-toggle">☀️ 亮色模式</button>
+            </nav>
+        </header>
+
+        <div class="space-y-5">
+            <article class="dashboard-card release-card p-5 md:p-7">
+                <div class="flex flex-wrap items-center gap-3 mb-4">
+                    <span class="release-badge">最新版本</span>
+                    <span class="release-meta">v1.3.0 · 2026-12-13</span>
+                </div>
+                <h2 class="text-xl font-black">界面焕新与借贷记录管理</h2>
+                <div class="release-section mt-5">
+                    <h3>页面体验</h3>
+                    <ul class="release-list">
+                        <li>新增亮色与暗色模式切换，并记住个人选择。</li>
+                        <li>采用赛博朋克视觉风格，加入余额数字滚动动画、表格网格线和直角控件。</li>
+                        <li>使用说明与更新日志提供独立的按钮入口和页面。</li>
+                    </ul>
+                </div>
+                <div class="release-section mt-5">
+                    <h3>财务记录</h3>
+                    <ul class="release-list">
+                        <li>借款人与放贷人可删除已还清的 P2P 或央行借款记录。</li>
+                        <li>未还清记录不可删除；删除历史记录不会改变账户余额，也不会写入全网实时流水。</li>
+                    </ul>
+                </div>
+            </article>
+
+            <article class="dashboard-card release-card p-5 md:p-7">
+                <div class="flex flex-wrap items-center gap-3 mb-4">
+                    <h2 class="text-xl font-black">v1.2.0</h2>
+                    <span class="release-meta">2026-12-12</span>
+                </div>
+                <div class="release-section">
+                    <h3>货币精度</h3>
+                    <ul class="release-list">
+                        <li>BB 币改为定点金额运算，最多支持 8 位小数，最小单位为 0.00000001 BB。</li>
+                        <li>存款、贷款、转账、对赌、红包及管理员余额调整支持小数金额；利息按完整天数计算并向下取整。</li>
+                        <li>API 金额统一使用保留 8 位小数的十进制字符串；旧账户和业务数据会自动迁移。</li>
+                    </ul>
+                </div>
+                <div class="release-section mt-5">
+                    <h3>网页体验</h3>
+                    <ul class="release-list">
+                        <li>优化主面板布局、宽屏展示及移动端显示。</li>
+                        <li>金额输入支持 8 位小数，并完善精度提示与校验。</li>
+                    </ul>
+                </div>
+            </article>
+
+            <article class="dashboard-card release-card p-5 md:p-7">
+                <div class="flex flex-wrap items-center gap-3 mb-4">
+                    <h2 class="text-xl font-black">v1.1.1</h2>
+                    <span class="release-meta">2026-11-08</span>
+                </div>
+                <div class="release-section">
+                    <h3>后端存储</h3>
+                    <ul class="release-list">
+                        <li>用户账户及 Trip 索引迁移到 Cloudflare D1；旧 KV 用户在访问时自动导入。</li>
+                        <li>系统业务状态继续保存在 KV。</li>
+                    </ul>
+                </div>
+            </article>
+
+            <article class="dashboard-card release-card p-5 md:p-7">
+                <div class="flex flex-wrap items-center gap-3 mb-4">
+                    <h2 class="text-xl font-black">v1.1.0</h2>
+                    <span class="release-meta">2026-11-07</span>
+                </div>
+                <div class="release-section">
+                    <h3>安全、账务与网页体验</h3>
+                    <ul class="release-list">
+                        <li>登录令牌改为带 HMAC-SHA-256 签名的短期令牌；密码使用 PBKDF2 带盐哈希保存。</li>
+                        <li>加强金额、利率及余额校验，并使用 Durable Object 串行处理请求。</li>
+                        <li>动态用户内容改为安全文本渲染；网络临时故障不再清除登录状态。</li>
+                        <li>保留仍可领取的红包，并补全跨域预检和配置错误提示。</li>
+                    </ul>
+                </div>
+            </article>
+        </div>
+    </main>
+    <script>
+        (() => {
+            const themeKey = 'bbcoin_theme';
+            const toggle = document.getElementById('theme-toggle');
+            const setTheme = theme => {
+                const isLight = theme === 'light';
+                document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+                toggle.textContent = isLight ? '🌙 暗色模式' : '☀️ 亮色模式';
+                toggle.setAttribute('aria-label', isLight ? '切换到暗色模式' : '切换到亮色模式');
+            };
+            setTheme(localStorage.getItem(themeKey));
+            toggle.addEventListener('click', () => {
+                const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+                setTheme(theme);
+                localStorage.setItem(themeKey, theme);
+            });
+        })();
+    </script>
+</body>
+</html>
