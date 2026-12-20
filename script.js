@@ -5,10 +5,17 @@ let currentUserData = null;
 const BB_SCALE = 100000000n;
 const MAX_BB_UNITS = BigInt(Number.MAX_SAFE_INTEGER) * BB_SCALE + BB_SCALE - 1n;
 
-function showError(message) {
+function showMessage(message, kind = 'info') {
     const toast = document.getElementById('error-toast');
     document.getElementById('error-toast-message').textContent = message;
+    toast.dataset.kind = kind;
+    toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    toast.setAttribute('aria-live', kind === 'error' ? 'assertive' : 'polite');
     toast.hidden = false;
+}
+
+function showError(message) {
+    showMessage(message, 'error');
 }
 
 window.addEventListener('unhandledrejection', event => {
@@ -168,8 +175,53 @@ function applyTheme(theme) {
     const isLight = theme === 'light';
     document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
     const toggle = document.getElementById('theme-toggle');
-    toggle.textContent = isLight ? '🌙 暗色模式' : '☀️ 亮色模式';
-    toggle.setAttribute('aria-label', isLight ? '切换到暗色模式' : '切换到亮色模式');
+    if (toggle) {
+        toggle.textContent = isLight ? '🌙 暗色模式' : '☀️ 亮色模式';
+        toggle.setAttribute('aria-label', isLight ? '切换到暗色模式' : '切换到亮色模式');
+    }
+    const sidebarIcon = document.getElementById('sidebar-theme-icon');
+    const sidebarLabel = document.getElementById('sidebar-theme-label');
+    if (sidebarIcon) sidebarIcon.textContent = isLight ? '🌙' : '☀';
+    if (sidebarLabel) sidebarLabel.textContent = isLight ? '暗色模式' : '亮色模式';
+}
+
+function setActiveSection(sectionId) {
+    const section = document.querySelector(`[data-page-section="${sectionId}"]`);
+    if (!section) return;
+
+    document.querySelectorAll('[data-page-section]').forEach(item => {
+        item.hidden = item.dataset.pageSection !== sectionId;
+    });
+    document.querySelectorAll('.sidebar-link').forEach(link => {
+        const isActive = link.dataset.section === sectionId;
+        link.classList.toggle('active', isActive);
+        if (isActive) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+    });
+}
+
+function setNavigationMode(mode) {
+    document.querySelectorAll('[data-guest-only]').forEach(link => {
+        link.classList.toggle('hidden', mode !== 'guest');
+    });
+    document.querySelectorAll('[data-user-only]').forEach(link => {
+        link.classList.toggle('hidden', mode !== 'user');
+    });
+    document.querySelectorAll('[data-bank-only]').forEach(link => {
+        link.classList.toggle('hidden', mode !== 'bank');
+    });
+    document.querySelectorAll('[data-sidebar-group]').forEach(label => {
+        let item = label.nextElementSibling;
+        let hasVisibleLink = false;
+        while (item && !item.classList.contains('sidebar-label')) {
+            if (item.classList.contains('sidebar-link') && !item.classList.contains('hidden')) {
+                hasVisibleLink = true;
+                break;
+            }
+            item = item.nextElementSibling;
+        }
+        label.hidden = !hasVisibleLink;
+    });
 }
 
 window.onload = () => {
@@ -178,14 +230,59 @@ window.onload = () => {
     });
     const savedTheme = localStorage.getItem('bbcoin_theme');
     applyTheme(savedTheme === 'light' ? 'light' : 'dark');
-    document.getElementById('theme-toggle').addEventListener('click', () => {
+    const toggleTheme = () => {
         const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
         applyTheme(theme);
         localStorage.setItem('bbcoin_theme', theme);
+    };
+    document.getElementById('sidebar-theme-toggle').addEventListener('click', toggleTheme);
+
+    const collapseButton = document.getElementById('sidebar-collapse');
+    const isSidebarCollapsed = localStorage.getItem('bbcoin_sidebar_collapsed') === 'true';
+    document.body.classList.toggle('sidebar-collapsed', isSidebarCollapsed);
+    collapseButton.setAttribute('aria-expanded', String(!isSidebarCollapsed));
+    collapseButton.setAttribute('aria-label', isSidebarCollapsed ? '展开侧边栏' : '收起侧边栏');
+    collapseButton.addEventListener('click', () => {
+        const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
+        collapseButton.setAttribute('aria-expanded', String(!isCollapsed));
+        collapseButton.setAttribute('aria-label', isCollapsed ? '展开侧边栏' : '收起侧边栏');
+        localStorage.setItem('bbcoin_sidebar_collapsed', String(isCollapsed));
     });
+
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    const closeSidebar = () => {
+        document.body.classList.remove('sidebar-open');
+        sidebarToggle.setAttribute('aria-expanded', 'false');
+        sidebarOverlay.hidden = true;
+    };
+    sidebarToggle.addEventListener('click', () => {
+        const isOpen = document.body.classList.toggle('sidebar-open');
+        sidebarToggle.setAttribute('aria-expanded', String(isOpen));
+        sidebarOverlay.hidden = !isOpen;
+    });
+    sidebarOverlay.addEventListener('click', closeSidebar);
+
+    document.querySelectorAll('.sidebar-link').forEach(link => {
+        link.title = link.textContent.trim();
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            setActiveSection(link.dataset.section);
+            closeSidebar();
+        });
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeSidebar();
+    });
+    const requestedSection = window.location.hash.slice(1);
+    const validSections = ['auth-panel', 'assets', 'entertainment', 'bank-services', 'finance-details', 'bank-panel', 'public-data'];
+    setNavigationMode(token ? 'user' : 'guest');
+    setActiveSection(token
+        ? validSections.includes(requestedSection) ? requestedSection : 'public-data'
+        : requestedSection === 'public-data' ? 'public-data' : 'auth-panel');
     const updateNotice = document.getElementById('update-notice');
     const dismissUpdateNotice = document.getElementById('dismiss-update-notice');
-    const updateNoticeKey = 'bbcoin_update_notice_v1.3.0';
+    const updateNoticeKey = 'bbcoin_update_notice_v1.4.0';
     if (localStorage.getItem(updateNoticeKey) !== 'dismissed') updateNotice.showModal();
     dismissUpdateNotice.addEventListener('click', () => updateNotice.close());
     updateNotice.addEventListener('close', () => localStorage.setItem(updateNoticeKey, 'dismissed'));
@@ -250,7 +347,7 @@ async function loadPublicData() {
 async function login() {
     const trip = document.getElementById('login-trip').value.trim();
     const password = document.getElementById('login-password').value.trim();
-    if (!trip || !password) return alert('请输入Trip和密码');
+    if (!trip || !password) return showError('请输入Trip和密码');
     const res = await request('/api/auth/login', 'POST', { trip, password });
     token = res.data.token;
     localStorage.setItem('user_token', token);
@@ -260,9 +357,9 @@ async function register() {
     const username = document.getElementById('reg-username').value.trim();
     const password = document.getElementById('reg-password').value.trim();
     const trip = document.getElementById('reg-trip').value.trim();
-    if (!username || !password || !trip) return alert('请填写所有字段');
+    if (!username || !password || !trip) return showError('请填写所有字段');
     await request('/api/auth/register', 'POST', { username, password, trip });
-    alert('注册成功，获得100 BB币！');
+    showMessage('注册成功，获得100 BB币！', 'success');
     loadPublicData();
 }
 function logout() { token = ''; localStorage.removeItem('user_token'); location.reload(); }
@@ -282,12 +379,18 @@ async function checkLoginStatus() {
         document.getElementById('current-trip').innerText = res.data.trip;
 
         if (res.data.isBank) {
+            setNavigationMode('bank');
             document.getElementById('main-panel').classList.add('hidden');
             document.getElementById('bank-panel').classList.remove('hidden');
+            setActiveSection(window.location.hash === '#public-data' ? 'public-data' : 'bank-panel');
             loadBankStatus();
         } else {
+            setNavigationMode('user');
             document.getElementById('main-panel').classList.remove('hidden');
             document.getElementById('bank-panel').classList.add('hidden');
+            const requestedSection = window.location.hash.slice(1);
+            const userSections = ['assets', 'entertainment', 'bank-services', 'finance-details', 'public-data'];
+            setActiveSection(userSections.includes(requestedSection) ? requestedSection : 'assets');
             renderRollingNumber(document.getElementById('my-points'), formatBB(res.data.points));
             const today = new Date().toISOString().split('T')[0];
             const signBtn = document.getElementById('signin-btn');
@@ -304,14 +407,14 @@ async function checkLoginStatus() {
             logout();
         } else {
             console.error('检查登录状态失败:', error);
-            alert('暂时无法连接服务器，请稍后重试；当前登录信息已保留。');
+            showError('暂时无法连接服务器，请稍后重试；当前登录信息已保留。');
         }
     }
 }
 
 async function signIn() {
     await request('/api/user/signin', 'POST');
-    alert('签到成功，+20 BB');
+    showMessage('签到成功，+20 BB', 'success');
     checkLoginStatus();
     loadPublicData();
 }
@@ -319,7 +422,7 @@ async function signIn() {
 async function playDiceGame() {
     const betAmount = readMoneyInput('game-bet');
     const choice = document.getElementById('game-choice').value;
-    if (betAmount === null) return alert('请输入大于0且最多8位小数的赌注');
+    if (betAmount === null) return showError('请输入大于0且最多8位小数的赌注');
     const res = await request('/api/game/dice', 'POST', { betAmount, choice });
     const box = document.getElementById('game-result');
     box.classList.remove('hidden');
@@ -335,7 +438,7 @@ async function createRedPacket() {
     const totalAmount = readMoneyInput('packet-amount');
     const count = Number(document.getElementById('packet-count').value);
     const totalAmountUnits = totalAmount === null ? null : parseBBUnits(totalAmount);
-    if (totalAmountUnits === null || !Number.isSafeInteger(count) || count <= 0 || BigInt(count) > totalAmountUnits) return alert('请检查红包金额和个数');
+    if (totalAmountUnits === null || !Number.isSafeInteger(count) || count <= 0 || BigInt(count) > totalAmountUnits) return showError('请检查红包金额和个数');
     await request('/api/redpacket/create', 'POST', { totalAmount, count });
     checkLoginStatus();
     loadPublicData();
@@ -375,7 +478,7 @@ async function loadRedPackets() {
 }
 async function claimRedPacket(packet_id) {
     const res = await request('/api/redpacket/claim', 'POST', { packet_id });
-    alert(`抢到 ${formatBB(res.data.amount)} BB`);
+    showMessage(`抢到 ${formatBB(res.data.amount)} BB`, 'success');
     checkLoginStatus();
     loadPublicData();
     loadRedPackets();
@@ -385,7 +488,7 @@ async function claimRedPacket(packet_id) {
 async function applyLoan() {
     const lender_trip = document.getElementById('loan-trip').value.trim();
     const amount = readMoneyInput('loan-amount');
-    if (!lender_trip || amount === null) return alert('请填写有效金额（最多8位小数）');
+    if (!lender_trip || amount === null) return showError('请填写有效金额（最多8位小数）');
     await request('/api/loan/apply', 'POST', { lender_trip, amount });
     checkLoginStatus();
     loadPublicData();
@@ -410,28 +513,28 @@ async function deleteRepaidLoan(id) {
 // 银行
 async function deposit() {
     const amount = readMoneyInput('deposit-amount');
-    if (amount === null) return alert('请输入有效存款金额（最多8位小数）');
+    if (amount === null) return showError('请输入有效存款金额（最多8位小数）');
     await request('/api/bank/deposit', 'POST', { amount });
-    alert('存款成功');
+    showMessage('存款成功', 'success');
     document.getElementById('deposit-amount').value = '';
     checkLoginStatus();
 }
 async function withdraw() {
     await request('/api/bank/withdraw', 'POST');
-    alert('取款成功，本息已到账');
+    showMessage('取款成功，本息已到账', 'success');
     checkLoginStatus();
 }
 async function borrowFromBank() {
     const amount = readMoneyInput('borrow-amount');
-    if (amount === null || parseBBUnits(amount) > 1000n * BB_SCALE) return alert('借款金额需大于0且不超过1000 BB');
+    if (amount === null || parseBBUnits(amount) > 1000n * BB_SCALE) return showError('借款金额需大于0且不超过1000 BB');
     await request('/api/bank/borrow', 'POST', { amount });
-    alert('借款成功');
+    showMessage('借款成功', 'success');
     document.getElementById('borrow-amount').value = '';
     checkLoginStatus();
 }
 async function repayBankLoan() {
     await request('/api/bank/repay', 'POST');
-    alert('还款成功');
+    showMessage('还款成功', 'success');
     checkLoginStatus();
 }
 
@@ -576,22 +679,22 @@ async function updateRates() {
     const deposit_rate = parseFloat(document.getElementById('deposit-rate').value);
     const loan_rate = parseFloat(document.getElementById('loan-rate').value);
     await request('/api/bank/setrates', 'POST', { deposit_rate, loan_rate });
-    alert('利率已更新');
+    showMessage('利率已更新', 'success');
     loadBankStatus();
 }
 async function transfer() {
     const trip = document.getElementById('transfer-trip').value.trim();
     const amount = readMoneyInput('transfer-amount', true);
-    if (!trip || amount === null) return alert('请填写Trip和非零金额（最多8位小数）');
+    if (!trip || amount === null) return showError('请填写Trip和非零金额（最多8位小数）');
     await request('/api/bank/transfer', 'POST', { trip, amount });
-    alert('转账成功');
+    showMessage('转账成功', 'success');
     loadBankStatus();
 }
 async function forceClear() {
     const trip = document.getElementById('transfer-trip').value.trim();
-    if (!trip) return alert('输入要平账的 Trip');
+    if (!trip) return showError('输入要平账的 Trip');
     if (!confirm('确定强制平账该用户的所有央行贷款吗？')) return;
     await request('/api/bank/force_clear', 'POST', { trip });
-    alert('已强制平账');
+    showMessage('已强制平账', 'success');
     loadBankStatus();
 }

@@ -8,16 +8,44 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="min-h-screen pb-12">
+    <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="打开侧边栏" aria-controls="sidebar" aria-expanded="false">
+        <span></span><span></span><span></span>
+    </button>
+    <div id="sidebar-overlay" class="sidebar-overlay" hidden></div>
+    <aside id="sidebar" class="sidebar" aria-label="主导航">
+        <div class="sidebar-brand">
+            <div class="sidebar-brand-mark">B</div>
+            <div><strong>BBcoin</strong><span>生态控制台</span></div>
+        </div>
+        <nav class="sidebar-nav">
+            <p class="sidebar-label">工作台</p>
+            <a class="sidebar-link" href="index.html#auth-panel" data-guest-only><span class="sidebar-icon">⇥</span><span>登录 / 开户</span></a>
+            <a class="sidebar-link" href="index.html#assets" data-user-only><span class="sidebar-icon">◈</span><span>资产中心</span></a>
+            <a class="sidebar-link" href="index.html#entertainment" data-user-only><span class="sidebar-icon">◎</span><span>娱乐广场</span></a>
+            <p class="sidebar-label" data-sidebar-group="finance">金融</p>
+            <a class="sidebar-link" href="index.html#bank-services" data-user-only><span class="sidebar-icon">▣</span><span>银行与借贷</span></a>
+            <a class="sidebar-link" href="index.html#finance-details" data-user-only><span class="sidebar-icon">≡</span><span>财务明细</span></a>
+            <a class="sidebar-link" href="index.html#bank-panel" data-bank-only><span class="sidebar-icon">▤</span><span>央行管理</span></a>
+            <p class="sidebar-label">公开</p>
+            <a class="sidebar-link" href="index.html#public-data"><span class="sidebar-icon">◉</span><span>数据中心</span></a>
+        </nav>
+        <button id="sidebar-collapse" class="sidebar-collapse" type="button" aria-label="收起侧边栏" aria-expanded="true">
+            <span aria-hidden="true">‹</span><span class="sidebar-collapse-label">收起侧栏</span>
+        </button>
+        <div class="sidebar-footer">
+            <button id="sidebar-theme-toggle" type="button" class="sidebar-theme-toggle">
+                <span id="sidebar-theme-icon">☀</span><span id="sidebar-theme-label">亮色模式</span>
+            </button>
+            <a href="help.html" class="sidebar-footer-link active" aria-label="使用说明" title="使用说明"><span aria-hidden="true">❓</span><span>使用说明</span></a>
+            <a href="changelog.html" class="sidebar-footer-link" aria-label="更新日志" title="更新日志"><span aria-hidden="true">📋</span><span>更新日志</span></a>
+        </div>
+    </aside>
     <main id="app" class="max-w-5xl mx-auto p-4 md:p-8">
         <header class="site-header flex justify-between items-center p-4 mb-6">
             <div>
                 <h1 class="text-2xl font-black">❓ BBcoin · 使用说明</h1>
                 <p class="mt-2 text-xs text-slate-500">账户、银行与面板功能指南</p>
             </div>
-            <nav class="flex items-center gap-2" aria-label="页面操作">
-                <a href="index.html" class="header-action">返回主面板</a>
-                <button id="theme-toggle" type="button" class="theme-toggle">☀️ 亮色模式</button>
-            </nav>
         </header>
 
         <section class="dashboard-card p-5 md:p-6 mb-5">
@@ -38,7 +66,7 @@
 
             <section class="dashboard-card p-5">
                 <h2 class="font-bold text-base mb-3">2. 每日签到</h2>
-                <p class="text-sm leading-6">登录后点击资产面板上的“每日打卡”，每天可领取 20 BB，当天只能领取一次。</p>
+                <p class="text-sm leading-6">登录后在资产中心的独立“每日打卡”卡片中领取奖励，每天可获得 20 BB，当天只能领取一次。</p>
             </section>
 
             <section class="dashboard-card p-5">
@@ -73,7 +101,7 @@
 
             <section class="dashboard-card p-5">
                 <h2 class="font-bold text-base mb-3">8. 面板外观</h2>
-                <p class="text-sm leading-6">使用页面顶部的亮暗模式按钮切换主题，选择会自动保存。钱包余额会以逐位滚动动画显示。</p>
+                <p class="text-sm leading-6">使用侧边栏底部的亮暗模式开关切换主题，选择会自动保存。侧边栏的展开状态也会在不同页面间保留。</p>
             </section>
 
             <section class="dashboard-card p-5">
@@ -90,19 +118,56 @@
     <script>
         (() => {
             const themeKey = 'bbcoin_theme';
-            const toggle = document.getElementById('theme-toggle');
+            const themeToggle = document.getElementById('sidebar-theme-toggle');
+            const themeIcon = document.getElementById('sidebar-theme-icon');
+            const themeLabel = document.getElementById('sidebar-theme-label');
             const setTheme = theme => {
                 const isLight = theme === 'light';
                 document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
-                toggle.textContent = isLight ? '🌙 暗色模式' : '☀️ 亮色模式';
-                toggle.setAttribute('aria-label', isLight ? '切换到暗色模式' : '切换到亮色模式');
+                themeIcon.textContent = isLight ? '🌙' : '☀';
+                themeLabel.textContent = isLight ? '暗色模式' : '亮色模式';
             };
             setTheme(localStorage.getItem(themeKey));
-            toggle.addEventListener('click', () => {
+            themeToggle.addEventListener('click', () => {
                 const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
                 setTheme(theme);
                 localStorage.setItem(themeKey, theme);
             });
+
+            const collapseButton = document.getElementById('sidebar-collapse');
+            const collapsed = localStorage.getItem('bbcoin_sidebar_collapsed') === 'true';
+            document.body.classList.toggle('sidebar-collapsed', collapsed);
+            collapseButton.setAttribute('aria-expanded', String(!collapsed));
+            collapseButton.setAttribute('aria-label', collapsed ? '展开侧边栏' : '收起侧边栏');
+            collapseButton.addEventListener('click', () => {
+                const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
+                collapseButton.setAttribute('aria-expanded', String(!isCollapsed));
+                collapseButton.setAttribute('aria-label', isCollapsed ? '展开侧边栏' : '收起侧边栏');
+                localStorage.setItem('bbcoin_sidebar_collapsed', String(isCollapsed));
+            });
+
+            const mobileToggle = document.getElementById('sidebar-toggle');
+            const overlay = document.getElementById('sidebar-overlay');
+            const closeSidebar = () => {
+                document.body.classList.remove('sidebar-open');
+                mobileToggle.setAttribute('aria-expanded', 'false');
+                overlay.hidden = true;
+            };
+            mobileToggle.addEventListener('click', () => {
+                const isOpen = document.body.classList.toggle('sidebar-open');
+                mobileToggle.setAttribute('aria-expanded', String(isOpen));
+                overlay.hidden = !isOpen;
+            });
+            overlay.addEventListener('click', closeSidebar);
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape') closeSidebar();
+            });
+
+            const hasToken = Boolean(localStorage.getItem('user_token'));
+            document.querySelectorAll('[data-guest-only]').forEach(link => link.classList.toggle('hidden', hasToken));
+            document.querySelectorAll('[data-user-only], [data-bank-only]').forEach(link => link.classList.toggle('hidden', !hasToken));
+            const financeLabel = document.querySelector('[data-sidebar-group="finance"]');
+            if (financeLabel) financeLabel.hidden = !hasToken;
         })();
     </script>
 </body>

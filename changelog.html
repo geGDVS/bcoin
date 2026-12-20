@@ -8,22 +8,71 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="min-h-screen pb-12">
+    <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="打开侧边栏" aria-controls="sidebar" aria-expanded="false">
+        <span></span><span></span><span></span>
+    </button>
+    <div id="sidebar-overlay" class="sidebar-overlay" hidden></div>
+    <aside id="sidebar" class="sidebar" aria-label="主导航">
+        <div class="sidebar-brand">
+            <div class="sidebar-brand-mark">B</div>
+            <div><strong>BBcoin</strong><span>生态控制台</span></div>
+        </div>
+        <nav class="sidebar-nav">
+            <p class="sidebar-label">工作台</p>
+            <a class="sidebar-link" href="index.html#auth-panel" data-guest-only><span class="sidebar-icon">⇥</span><span>登录 / 开户</span></a>
+            <a class="sidebar-link" href="index.html#assets" data-user-only><span class="sidebar-icon">◈</span><span>资产中心</span></a>
+            <a class="sidebar-link" href="index.html#entertainment" data-user-only><span class="sidebar-icon">◎</span><span>娱乐广场</span></a>
+            <p class="sidebar-label" data-sidebar-group="finance">金融</p>
+            <a class="sidebar-link" href="index.html#bank-services" data-user-only><span class="sidebar-icon">▣</span><span>银行与借贷</span></a>
+            <a class="sidebar-link" href="index.html#finance-details" data-user-only><span class="sidebar-icon">≡</span><span>财务明细</span></a>
+            <a class="sidebar-link" href="index.html#bank-panel" data-bank-only><span class="sidebar-icon">▤</span><span>央行管理</span></a>
+            <p class="sidebar-label">公开</p>
+            <a class="sidebar-link" href="index.html#public-data"><span class="sidebar-icon">◉</span><span>数据中心</span></a>
+        </nav>
+        <button id="sidebar-collapse" class="sidebar-collapse" type="button" aria-label="收起侧边栏" aria-expanded="true">
+            <span aria-hidden="true">‹</span><span class="sidebar-collapse-label">收起侧栏</span>
+        </button>
+        <div class="sidebar-footer">
+            <button id="sidebar-theme-toggle" type="button" class="sidebar-theme-toggle">
+                <span id="sidebar-theme-icon">☀</span><span id="sidebar-theme-label">亮色模式</span>
+            </button>
+            <a href="help.html" class="sidebar-footer-link" aria-label="使用说明" title="使用说明"><span aria-hidden="true">❓</span><span>使用说明</span></a>
+            <a href="changelog.html" class="sidebar-footer-link active" aria-label="更新日志" title="更新日志"><span aria-hidden="true">📋</span><span>更新日志</span></a>
+        </div>
+    </aside>
     <main id="app" class="max-w-4xl mx-auto p-4 md:p-8">
         <header class="site-header flex justify-between items-center p-4 mb-6">
             <div>
                 <h1 class="text-2xl font-black">🪙 BBcoin · 更新日志</h1>
                 <p class="mt-2 text-xs text-slate-500">版本记录与功能变更</p>
             </div>
-            <nav class="flex items-center gap-2" aria-label="页面操作">
-                <a href="index.html" class="header-action">返回主面板</a>
-                <button id="theme-toggle" type="button" class="theme-toggle">☀️ 亮色模式</button>
-            </nav>
         </header>
 
         <div class="space-y-5">
             <article class="dashboard-card release-card p-5 md:p-7">
                 <div class="flex flex-wrap items-center gap-3 mb-4">
                     <span class="release-badge">最新版本</span>
+                    <span class="release-meta">v1.4.0 · 2026-12-20</span>
+                </div>
+                <h2 class="text-xl font-black">页面提示与导航体验升级</h2>
+                <div class="release-section mt-5">
+                    <h3>操作反馈</h3>
+                    <ul class="release-list">
+                        <li>登录、注册、签到、转账等操作反馈统一显示为页面内消息，不再使用浏览器原生提示框。</li>
+                        <li>消息提示按错误、成功和一般信息区分样式，并支持手动关闭。</li>
+                    </ul>
+                </div>
+                <div class="release-section mt-5">
+                    <h3>导航与布局</h3>
+                    <ul class="release-list">
+                        <li>首页、使用说明、更新日志和管理页共享一致的侧边栏导航。</li>
+                        <li>侧边栏移除管理后台入口；顶栏账户与 Trip 信息分开呈现，打卡按钮独立显示。</li>
+                    </ul>
+                </div>
+            </article>
+
+            <article class="dashboard-card release-card p-5 md:p-7">
+                <div class="flex flex-wrap items-center gap-3 mb-4">
                     <span class="release-meta">v1.3.0 · 2026-12-13</span>
                 </div>
                 <h2 class="text-xl font-black">界面焕新与借贷记录管理</h2>
@@ -100,19 +149,56 @@
     <script>
         (() => {
             const themeKey = 'bbcoin_theme';
-            const toggle = document.getElementById('theme-toggle');
+            const themeToggle = document.getElementById('sidebar-theme-toggle');
+            const themeIcon = document.getElementById('sidebar-theme-icon');
+            const themeLabel = document.getElementById('sidebar-theme-label');
             const setTheme = theme => {
                 const isLight = theme === 'light';
                 document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
-                toggle.textContent = isLight ? '🌙 暗色模式' : '☀️ 亮色模式';
-                toggle.setAttribute('aria-label', isLight ? '切换到暗色模式' : '切换到亮色模式');
+                themeIcon.textContent = isLight ? '🌙' : '☀';
+                themeLabel.textContent = isLight ? '暗色模式' : '亮色模式';
             };
             setTheme(localStorage.getItem(themeKey));
-            toggle.addEventListener('click', () => {
+            themeToggle.addEventListener('click', () => {
                 const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
                 setTheme(theme);
                 localStorage.setItem(themeKey, theme);
             });
+
+            const collapseButton = document.getElementById('sidebar-collapse');
+            const collapsed = localStorage.getItem('bbcoin_sidebar_collapsed') === 'true';
+            document.body.classList.toggle('sidebar-collapsed', collapsed);
+            collapseButton.setAttribute('aria-expanded', String(!collapsed));
+            collapseButton.setAttribute('aria-label', collapsed ? '展开侧边栏' : '收起侧边栏');
+            collapseButton.addEventListener('click', () => {
+                const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
+                collapseButton.setAttribute('aria-expanded', String(!isCollapsed));
+                collapseButton.setAttribute('aria-label', isCollapsed ? '展开侧边栏' : '收起侧边栏');
+                localStorage.setItem('bbcoin_sidebar_collapsed', String(isCollapsed));
+            });
+
+            const mobileToggle = document.getElementById('sidebar-toggle');
+            const overlay = document.getElementById('sidebar-overlay');
+            const closeSidebar = () => {
+                document.body.classList.remove('sidebar-open');
+                mobileToggle.setAttribute('aria-expanded', 'false');
+                overlay.hidden = true;
+            };
+            mobileToggle.addEventListener('click', () => {
+                const isOpen = document.body.classList.toggle('sidebar-open');
+                mobileToggle.setAttribute('aria-expanded', String(isOpen));
+                overlay.hidden = !isOpen;
+            });
+            overlay.addEventListener('click', closeSidebar);
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape') closeSidebar();
+            });
+
+            const hasToken = Boolean(localStorage.getItem('user_token'));
+            document.querySelectorAll('[data-guest-only]').forEach(link => link.classList.toggle('hidden', hasToken));
+            document.querySelectorAll('[data-user-only], [data-bank-only]').forEach(link => link.classList.toggle('hidden', !hasToken));
+            const financeLabel = document.querySelector('[data-sidebar-group="finance"]');
+            if (financeLabel) financeLabel.hidden = !hasToken;
         })();
     </script>
 </body>

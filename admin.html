@@ -1,16 +1,57 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BBcoin 管理后台</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
 </head>
-<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
-    <div class="max-w-2xl w-full bg-white rounded-3xl shadow-xl p-6">
-        <h1 class="text-2xl font-black text-amber-500 mb-6 flex items-center gap-2">
-            🛡️ 管理控制台 <span class="text-xs bg-slate-200 px-2 py-0.5 rounded-md text-slate-600">仅限管理员</span>
-        </h1>
+<body class="min-h-screen">
+    <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="打开侧边栏" aria-controls="sidebar" aria-expanded="false">
+        <span></span><span></span><span></span>
+    </button>
+    <div id="sidebar-overlay" class="sidebar-overlay" hidden></div>
+    <div id="admin-toast" class="error-toast" data-kind="error" role="alert" aria-live="assertive" hidden>
+        <span id="admin-toast-message"></span>
+        <button id="dismiss-admin-toast" type="button" aria-label="关闭提示">关闭</button>
+    </div>
+    <aside id="sidebar" class="sidebar" aria-label="主导航">
+        <div class="sidebar-brand">
+            <div class="sidebar-brand-mark">B</div>
+            <div><strong>BBcoin</strong><span>生态控制台</span></div>
+        </div>
+        <nav class="sidebar-nav">
+            <p class="sidebar-label">工作台</p>
+            <a class="sidebar-link" href="index.html#auth-panel" data-guest-only><span class="sidebar-icon">⇥</span><span>登录 / 开户</span></a>
+            <a class="sidebar-link" href="index.html#assets" data-user-only><span class="sidebar-icon">◈</span><span>资产中心</span></a>
+            <a class="sidebar-link" href="index.html#entertainment" data-user-only><span class="sidebar-icon">◎</span><span>娱乐广场</span></a>
+            <p class="sidebar-label" data-sidebar-group="finance">金融</p>
+            <a class="sidebar-link" href="index.html#bank-services" data-user-only><span class="sidebar-icon">▣</span><span>银行与借贷</span></a>
+            <a class="sidebar-link" href="index.html#finance-details" data-user-only><span class="sidebar-icon">≡</span><span>财务明细</span></a>
+            <a class="sidebar-link" href="index.html#bank-panel" data-bank-only><span class="sidebar-icon">▤</span><span>央行管理</span></a>
+            <p class="sidebar-label">公开</p>
+            <a class="sidebar-link" href="index.html#public-data"><span class="sidebar-icon">◉</span><span>数据中心</span></a>
+        </nav>
+        <button id="sidebar-collapse" class="sidebar-collapse" type="button" aria-label="收起侧边栏" aria-expanded="true">
+            <span aria-hidden="true">‹</span><span class="sidebar-collapse-label">收起侧栏</span>
+        </button>
+        <div class="sidebar-footer">
+            <button id="sidebar-theme-toggle" type="button" class="sidebar-theme-toggle">
+                <span id="sidebar-theme-icon">☀</span><span id="sidebar-theme-label">亮色模式</span>
+            </button>
+            <a href="help.html" class="sidebar-footer-link" aria-label="使用说明" title="使用说明"><span aria-hidden="true">❓</span><span>使用说明</span></a>
+            <a href="changelog.html" class="sidebar-footer-link" aria-label="更新日志" title="更新日志"><span aria-hidden="true">📋</span><span>更新日志</span></a>
+        </div>
+    </aside>
+    <main id="app">
+        <header class="site-header flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-black">🛡️ 管理控制台</h1>
+                <p class="mt-2 text-xs text-slate-500">仅限管理员</p>
+            </div>
+        </header>
+        <div class="dashboard-card admin-card max-w-2xl p-6">
 
         <!-- 登录状态 -->
         <div id="login-section" class="space-y-3">
@@ -58,17 +99,85 @@
                 <p id="admin-message" class="text-xs text-emerald-600 mt-2"></p>
             </section>
         </div>
-    </div>
+        </div>
+    </main>
+
+    <script>
+        (() => {
+            const themeToggle = document.getElementById('sidebar-theme-toggle');
+            const themeIcon = document.getElementById('sidebar-theme-icon');
+            const themeLabel = document.getElementById('sidebar-theme-label');
+            const applyTheme = theme => {
+                const isLight = theme === 'light';
+                document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+                themeIcon.textContent = isLight ? '🌙' : '☀';
+                themeLabel.textContent = isLight ? '暗色模式' : '亮色模式';
+            };
+            applyTheme(localStorage.getItem('bbcoin_theme'));
+            themeToggle.addEventListener('click', () => {
+                const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+                applyTheme(theme);
+                localStorage.setItem('bbcoin_theme', theme);
+            });
+
+            const collapseButton = document.getElementById('sidebar-collapse');
+            const collapsed = localStorage.getItem('bbcoin_sidebar_collapsed') === 'true';
+            document.body.classList.toggle('sidebar-collapsed', collapsed);
+            collapseButton.setAttribute('aria-expanded', String(!collapsed));
+            collapseButton.setAttribute('aria-label', collapsed ? '展开侧边栏' : '收起侧边栏');
+            collapseButton.addEventListener('click', () => {
+                const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
+                collapseButton.setAttribute('aria-expanded', String(!isCollapsed));
+                collapseButton.setAttribute('aria-label', isCollapsed ? '展开侧边栏' : '收起侧边栏');
+                localStorage.setItem('bbcoin_sidebar_collapsed', String(isCollapsed));
+            });
+
+            const mobileToggle = document.getElementById('sidebar-toggle');
+            const overlay = document.getElementById('sidebar-overlay');
+            const closeSidebar = () => {
+                document.body.classList.remove('sidebar-open');
+                mobileToggle.setAttribute('aria-expanded', 'false');
+                overlay.hidden = true;
+            };
+            mobileToggle.addEventListener('click', () => {
+                const isOpen = document.body.classList.toggle('sidebar-open');
+                mobileToggle.setAttribute('aria-expanded', String(isOpen));
+                overlay.hidden = !isOpen;
+            });
+            overlay.addEventListener('click', closeSidebar);
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape') closeSidebar();
+            });
+
+            const hasToken = Boolean(localStorage.getItem('user_token'));
+            document.querySelectorAll('[data-guest-only]').forEach(link => link.classList.toggle('hidden', hasToken));
+            document.querySelectorAll('[data-user-only], [data-bank-only]').forEach(link => link.classList.toggle('hidden', !hasToken));
+            const financeLabel = document.querySelector('[data-sidebar-group="finance"]');
+            if (financeLabel) financeLabel.hidden = !hasToken;
+        })();
+    </script>
 
     <script>
         const API_BASE = "https://bcoin.blaze-awa.workers.dev"; // 和前端一样
         let adminPassword = '';
+
+        function showAdminToast(message, kind = 'error') {
+            const toast = document.getElementById('admin-toast');
+            document.getElementById('admin-toast-message').textContent = message;
+            toast.dataset.kind = kind;
+            toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+            toast.setAttribute('aria-live', kind === 'error' ? 'assertive' : 'polite');
+            toast.hidden = false;
+        }
 
         function showMessage(msg, isError = false) {
             const el = document.getElementById('admin-message');
             el.textContent = msg;
             el.className = `text-xs mt-2 ${isError ? 'text-red-600' : 'text-emerald-600'}`;
         }
+        document.getElementById('dismiss-admin-toast').addEventListener('click', () => {
+            document.getElementById('admin-toast').hidden = true;
+        });
 
         function parsePoints(value) {
             const match = /^(\d+)(?:\.(\d{1,8}))?$/.exec(value.trim());
@@ -101,7 +210,7 @@
                 loadUsers();
             }).catch(() => {
                 adminPassword = '';
-                alert('密码错误，请重试');
+                showAdminToast('密码错误，请重试');
             });
         }
 
@@ -145,7 +254,7 @@
         async function setPoints() {
             const trip = document.getElementById('set-trip').value.trim();
             const points = parsePoints(document.getElementById('set-points').value);
-            if (!trip || points === null) return alert('请输入非负且最多8位小数的余额');
+            if (!trip || points === null) return showAdminToast('请输入非负且最多8位小数的余额');
             try {
                 await adminRequest('/admin/setpoints', { trip, points });
                 showMessage(`已将 Trip ${trip} 余额更新为 ${points}`);
@@ -156,7 +265,7 @@
         // 删除用户函数（改用 delete-trip 输入框）
         async function deleteUser() {
             const trip = document.getElementById('delete-trip').value.trim();
-            if (!trip) return alert('请输入要删除的 Trip');
+            if (!trip) return showAdminToast('请输入要删除的 Trip');
             if (!confirm(`确定删除 Trip 为 ${trip} 的用户吗？此操作不可逆。`)) return;
             try {
                 await adminRequest('/admin/deleteuser', { trip });

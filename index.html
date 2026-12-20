@@ -11,33 +11,96 @@
 </head>
 <body class="text-slate-800 min-h-screen pb-12">
 
-    <div id="error-toast" class="error-toast" role="alert" aria-live="assertive" hidden>
+    <div id="error-toast" class="error-toast" data-kind="error" role="alert" aria-live="assertive" hidden>
         <span id="error-toast-message"></span>
         <button id="dismiss-error-toast" type="button" aria-label="关闭错误提示">关闭</button>
     </div>
 
+    <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="打开侧边栏" aria-controls="sidebar" aria-expanded="false">
+        <span></span><span></span><span></span>
+    </button>
+    <div id="sidebar-overlay" class="sidebar-overlay" hidden></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="主导航">
+        <div class="sidebar-brand">
+            <div class="sidebar-brand-mark">B</div>
+            <div>
+                <strong>BBcoin</strong>
+                <span>生态控制台</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <p class="sidebar-label">工作台</p>
+            <a class="sidebar-link active" href="index.html#auth-panel" data-section="auth-panel" data-guest-only>
+                <span class="sidebar-icon">⇥</span><span>登录 / 开户</span>
+            </a>
+            <a class="sidebar-link" href="index.html#assets" data-section="assets" data-user-only>
+                <span class="sidebar-icon">◈</span><span>资产中心</span>
+            </a>
+            <a class="sidebar-link" href="index.html#entertainment" data-section="entertainment" data-user-only>
+                <span class="sidebar-icon">◎</span><span>娱乐广场</span>
+            </a>
+
+            <p class="sidebar-label" data-sidebar-group="finance">金融</p>
+            <a class="sidebar-link" href="index.html#bank-services" data-section="bank-services" data-user-only>
+                <span class="sidebar-icon">▣</span><span>银行与借贷</span>
+            </a>
+            <a class="sidebar-link" href="index.html#finance-details" data-section="finance-details" data-user-only>
+                <span class="sidebar-icon">≡</span><span>财务明细</span>
+            </a>
+            <a class="sidebar-link hidden" href="index.html#bank-panel" data-section="bank-panel" data-bank-only>
+                <span class="sidebar-icon">▤</span><span>央行管理</span>
+            </a>
+
+            <p class="sidebar-label">公开</p>
+            <a class="sidebar-link" href="index.html#public-data" data-section="public-data">
+                <span class="sidebar-icon">◉</span><span>数据中心</span>
+            </a>
+        </nav>
+
+        <button id="sidebar-collapse" class="sidebar-collapse" type="button" aria-label="收起侧边栏" aria-expanded="true">
+            <span aria-hidden="true">‹</span><span class="sidebar-collapse-label">收起侧栏</span>
+        </button>
+
+        <div class="sidebar-footer">
+            <button id="sidebar-theme-toggle" type="button" class="sidebar-theme-toggle">
+                <span id="sidebar-theme-icon">☀</span>
+                <span id="sidebar-theme-label">亮色模式</span>
+            </button>
+            <a href="help.html" class="sidebar-footer-link" aria-label="使用说明" title="使用说明">
+                <span aria-hidden="true">❓</span><span>使用说明</span>
+            </a>
+            <a href="changelog.html" class="sidebar-footer-link" aria-label="更新日志" title="更新日志">
+                <span aria-hidden="true">📋</span><span>更新日志</span>
+            </a>
+        </div>
+    </aside>
+
     <div id="app" class="max-w-7xl mx-auto p-4 md:p-8">
         <!-- Header -->
-        <header class="site-header flex justify-between items-center bg-white p-4 rounded-2xl shadow-xs border border-amber-100 mb-6">
+        <header id="top" class="site-header flex justify-between items-center bg-white p-4 rounded-2xl shadow-xs border border-amber-100 mb-6">
             <div class="flex flex-col items-start gap-1">
                 <div class="flex items-center gap-3">
                     <h1 class="text-2xl font-black text-amber-500 flex items-center gap-1.5 tracking-wider">
                         🪙 BBcoin <span class="text-xs bg-amber-500 text-white px-2 py-0.5 rounded-md font-normal">生态数据面板</span>
                     </h1>
-                    <a href="help.html" class="header-action">❓ 使用说明</a>
-                    <a href="changelog.html" class="header-action">📋 更新日志</a>
                     <a href="https://github.com/geGDVS/bcoin" class="header-action" target="_blank" rel="noopener noreferrer">GitHub 开源</a>
-                    <button id="theme-toggle" type="button" class="theme-toggle">☀️ 亮色模式</button>
                 </div>
-                <p class="text-xs text-slate-500">金额精确至 8 位小数 · 利息向下取整至最小单位</p>
             </div>
             <div class="text-sm">
-                <div id="user-info" class="hidden flex items-center gap-3">
-                    <span class="bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-                        账户: <strong id="current-username" class="text-amber-600">--</strong> 
-                        (Trip: <code id="current-trip" class="font-mono text-xs text-indigo-600 bg-white px-1 border rounded">--</code>)
+                <div id="user-info" class="hidden flex items-center gap-2">
+                    <span class="header-identity-chip">
+                        <span class="header-identity-label">账户</span>
+                        <strong id="current-username">--</strong>
                     </span>
-                    <button onclick="logout()" class="text-red-500 hover:text-red-600 font-medium cursor-pointer">退出</button>
+                    <span class="header-identity-chip">
+                        <span class="header-identity-label">Trip</span>
+                        <code id="current-trip">--</code>
+                    </span>
+                    <button type="button" onclick="logout()" class="logout-button">
+                        <span aria-hidden="true">↪</span><span>退出</span>
+                    </button>
                 </div>
                 <div id="guest-info" class="text-slate-400 font-medium">👀 访客公开监督模式</div>
             </div>
@@ -48,17 +111,17 @@
                 <div class="flex items-start gap-3">
                     <span class="text-2xl" aria-hidden="true">✨</span>
                     <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">最近更新 · v1.3.0</p>
-                        <h2 id="update-notice-title" class="mt-1 text-xl font-black text-slate-900">面板焕新，财务记录管理更灵活</h2>
+                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">最近更新 · v1.4.0</p>
+                        <h2 id="update-notice-title" class="mt-1 text-xl font-black text-slate-900">消息提示与导航体验升级</h2>
                     </div>
                 </div>
                 <p id="update-notice-description" class="mt-4 text-sm leading-6 text-slate-600">
-                    本次更新带来亮暗主题切换、全新的赛博朋克风格，以及已还清借款记录管理。
+                    本次更新将操作提示整合到页面内，并统一多页面导航体验。
                 </p>
                 <ul class="mt-3 space-y-2 text-sm leading-6 text-slate-700">
-                    <li>🌓 新增亮暗模式切换，自动记住你的选择。</li>
-                    <li>🧾 已还清的 P2P 与央行借款记录可删除；删除记录不会改变余额，也不会出现在全网实时流水。</li>
-                    <li>✨ 新增独立更新日志页面，优化数字动画、表格和页面操作入口。</li>
+                    <li>💬 登录、签到、转账等反馈改为页面内消息提示。</li>
+                    <li>🧭 侧边栏在首页、说明页、更新日志和管理页间保持一致。</li>
+                    <li>🪟 顶栏账户与 Trip 信息分框显示，打卡按钮独立呈现。</li>
                 </ul>
                 <div class="mt-6 flex items-center justify-between gap-4">
                     <a href="changelog.html" class="header-action">查看完整更新</a>
@@ -68,7 +131,7 @@
         </dialog>
 
         <!-- 注册登录 -->
-        <div id="auth-panel" class="grid md:grid-cols-2 gap-6 mb-6">
+        <div id="auth-panel" class="grid md:grid-cols-2 gap-6 mb-6" data-page-section="auth-panel">
             <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
                 <h2 class="text-sm font-bold mb-3 text-slate-600">🔑 登录 BBcoin（使用 Trip）</h2>
                 <div class="space-y-2">
@@ -91,18 +154,24 @@
         <!-- 普通用户面板 -->
         <div id="main-panel" class="hidden space-y-6 mb-6">
             <!-- 资产看板 -->
-            <div class="asset-banner bg-gradient-to-r from-amber-500 to-orange-500 text-white p-5 rounded-2xl shadow-xs flex justify-between items-center">
+            <div id="assets" class="asset-banner bg-gradient-to-r from-amber-500 to-orange-500 text-white p-5 rounded-2xl shadow-xs flex items-center" data-page-section="assets">
                 <div>
                     <p class="text-amber-100 text-xs">可用钱包余额</p>
                     <h3 class="text-3xl font-black mt-0.5 drop-shadow-md">
                         <span id="my-points" class="text-white">0.00000000</span> <span class="text-lg font-light text-amber-200">BB</span>
                     </h3>
                 </div>
+            </div>
+            <div class="dashboard-card flex items-center justify-between gap-4 p-5" data-page-section="assets">
+                <div>
+                    <h3 class="font-bold text-sm">每日打卡</h3>
+                    <p class="mt-1 text-xs text-slate-400">每天完成打卡可领取 20 BB</p>
+                </div>
                 <button onclick="signIn()" id="signin-btn" class="bg-white text-orange-600 px-4 py-2 rounded-xl font-bold text-sm cursor-pointer shadow-md">📅 每日打卡 (+20 BB)</button>
             </div>
 
             <!-- 娱乐城对赌与红包区 -->
-            <div class="grid md:grid-cols-2 gap-6">
+            <div id="entertainment" class="grid md:grid-cols-2 gap-6" data-page-section="entertainment">
                 <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
                     <h3 class="font-bold text-slate-700 text-sm mb-2">🎲 宿命单双对赌机</h3>
                     <div class="flex gap-2 mb-2">
@@ -126,13 +195,13 @@
             </div>
 
             <!-- 红包广场 -->
-            <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
+            <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100" data-page-section="entertainment">
                 <h3 class="font-bold text-slate-700 text-sm mb-3">✨ 全球活跃红包空投区</h3>
                 <div id="packet-square" class="grid sm:grid-cols-2 gap-3"></div>
             </div>
 
             <!-- 整合的银行与借贷板块 -->
-            <div class="space-y-4">
+            <div id="bank-services" class="space-y-4" data-page-section="bank-services">
                 <div class="grid md:grid-cols-2 gap-6">
                     <div class="dashboard-card bg-white p-5 rounded-2xl border border-amber-200">
                         <h3 class="font-bold text-amber-700 text-sm mb-3">🏦 中央银行服务</h3>
@@ -165,29 +234,29 @@
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
-                    <h3 class="font-bold text-xs text-slate-700 mb-3">📜 我的财务明细</h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-[11px]">
-                            <thead>
-                                <tr class="border-b text-slate-400">
-                                    <th class="pb-1">类型</th>
-                                    <th class="pb-1">详情</th>
-                                    <th class="pb-1">金额/利息</th>
-                                    <th class="pb-1">状态</th>
-                                    <th class="pb-1 text-right">操作</th>
-                                </tr>
-                            </thead>
-                            <tbody id="finance-list-tbody"></tbody>
-                        </table>
-                    </div>
+            <div id="finance-details" class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100" data-page-section="finance-details">
+                <h3 class="font-bold text-xs text-slate-700 mb-3">📜 我的财务明细</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-[11px]">
+                        <thead>
+                            <tr class="border-b text-slate-400">
+                                <th class="pb-1">类型</th>
+                                <th class="pb-1">详情</th>
+                                <th class="pb-1">金额/利息</th>
+                                <th class="pb-1">状态</th>
+                                <th class="pb-1 text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="finance-list-tbody"></tbody>
+                    </table>
                 </div>
             </div>
         </div>
 
         <!-- 中央银行管理面板 -->
-        <div id="bank-panel" class="hidden space-y-6 mb-6">
+        <div id="bank-panel" class="hidden space-y-6 mb-6" data-page-section="bank-panel">
             <div class="dashboard-card bank-summary bg-yellow-50 border-2 border-yellow-400 p-5 rounded-2xl">
                 <h2 class="text-xl font-black text-yellow-700 mb-2">🏦 BB 中央银行管理台</h2>
                 <p class="text-sm text-yellow-600">央行余额：<span id="bank-balance" class="font-bold text-lg">0.00000000</span> BB</p>
@@ -231,7 +300,7 @@
         </div>
 
         <!-- 公开数据中心 -->
-        <div class="grid md:grid-cols-5 gap-6">
+        <div id="public-data" class="grid md:grid-cols-5 gap-6" data-page-section="public-data">
             <div class="dashboard-card bg-white p-5 rounded-2xl border border-amber-100 md:col-span-3">
                 <div class="flex justify-between items-center mb-3">
                     <h2 class="text-md font-black text-slate-700">🏆 BBcoin 财富至尊榜</h2>
