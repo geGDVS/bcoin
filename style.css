@@ -511,28 +511,85 @@ body::before {
 
 @media (max-width: 640px) {
     #app > .site-header {
-        align-items: flex-start;
+        align-items: stretch;
         flex-direction: column;
-        padding: 1rem;
+        gap: 0.75rem;
+        padding: 0.875rem 1rem;
     }
 
     #app > .site-header > div:first-child {
         align-items: flex-start;
+        justify-content: center;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: 0.25rem;
+        min-height: 44px;
+        width: 100%;
+        padding-left: 3.5rem;
     }
 
     #app > .site-header > div:first-child > div:first-child {
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    #app > .site-header h1 {
+        font-size: 1.2rem;
+        white-space: nowrap;
+    }
+
+    #app > .site-header h1 span {
+        display: none;
     }
 
     #app > .site-header a {
         margin-left: 0;
+        padding: 0.35rem 0.6rem;
+        font-size: 0.7rem;
+        white-space: nowrap;
+    }
+
+    #app > .site-header > div:last-child {
+        width: 100%;
+        padding-top: 0.625rem;
+        border-top: 1px solid rgb(67 239 255 / 0.16);
+    }
+
+    :root[data-theme="light"] #app > .site-header > div:last-child {
+        border-top-color: #e2e8f0;
+    }
+
+    #app > .site-header #guest-info {
+        font-size: 0.78rem;
     }
 
     #user-info {
-        align-items: flex-start;
-        flex-direction: column;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    #app > .site-header .header-identity-chip {
+        max-width: 100%;
+        min-width: 0;
+        padding: 0.35rem 0.55rem;
+        font-size: 0.75rem;
+    }
+
+    #app > .site-header #current-username {
+        overflow: hidden;
+        max-width: 7.5rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #app > .site-header .logout-button {
+        margin-left: auto;
+        padding: 0.35rem 0.7rem;
+        font-size: 0.75rem;
     }
 
     #app .asset-banner {
@@ -1160,6 +1217,17 @@ html {
 
     #app > .site-header {
         padding-left: 4.5rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .sidebar-toggle {
+        top: 0.875rem;
+        left: 0.875rem;
+    }
+
+    #app > .site-header {
+        padding-left: 1rem;
     }
 }
 

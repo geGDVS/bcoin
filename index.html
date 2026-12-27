@@ -111,17 +111,17 @@
                 <div class="flex items-start gap-3">
                     <span class="text-2xl" aria-hidden="true">✨</span>
                     <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">最近更新 · v1.4.0</p>
-                        <h2 id="update-notice-title" class="mt-1 text-xl font-black text-slate-900">消息提示与导航体验升级</h2>
+                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">最近更新 · v1.5.0</p>
+                        <h2 id="update-notice-title" class="mt-1 text-xl font-black text-slate-900">记住账户、信任设备与安全升级</h2>
                     </div>
                 </div>
                 <p id="update-notice-description" class="mt-4 text-sm leading-6 text-slate-600">
-                    本次更新将操作提示整合到页面内，并统一多页面导航体验。
+                    本次更新优化了登录与移动端体验，并升级了后端安全与数据一致性。
                 </p>
                 <ul class="mt-3 space-y-2 text-sm leading-6 text-slate-700">
-                    <li>💬 登录、签到、转账等反馈改为页面内消息提示。</li>
-                    <li>🧭 侧边栏在首页、说明页、更新日志和管理页间保持一致。</li>
-                    <li>🪟 顶栏账户与 Trip 信息分框显示，打卡按钮独立呈现。</li>
+                    <li>🔐 登录支持「记住 Trip」和「信任此设备（30天免登录）」。</li>
+                    <li>📱 移动端顶栏重新排版，账户信息与退出按钮更清晰宽松。</li>
+                    <li>🛡️ 存款锁定利率、D1 原子批处理与多项安全加固上线。</li>
                 </ul>
                 <div class="mt-6 flex items-center justify-between gap-4">
                     <a href="changelog.html" class="header-action">查看完整更新</a>
@@ -135,8 +135,18 @@
             <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
                 <h2 class="text-sm font-bold mb-3 text-slate-600">🔑 登录 BBcoin（使用 Trip）</h2>
                 <div class="space-y-2">
-                    <input type="text" id="login-trip" placeholder="6位Trip识别码" maxlength="6" class="w-full p-2 border border-slate-200 rounded-xl text-sm font-mono">
-                    <input type="password" id="login-password" placeholder="密码" class="w-full p-2 border border-slate-200 rounded-xl text-sm">
+                    <input type="text" id="login-trip" placeholder="6位Trip识别码" maxlength="6" autocomplete="username" class="w-full p-2 border border-slate-200 rounded-xl text-sm font-mono">
+                    <input type="password" id="login-password" placeholder="密码" autocomplete="current-password" class="w-full p-2 border border-slate-200 rounded-xl text-sm">
+                    <div class="auth-options flex flex-wrap items-center justify-between gap-2 py-1 text-xs text-slate-400">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="remember-trip" class="accent-amber-500">
+                            <span>记住 Trip</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="勾选后登录状态保留30天">
+                            <input type="checkbox" id="trust-device" class="accent-amber-500">
+                            <span>信任此设备（30天）</span>
+                        </label>
+                    </div>
                     <button onclick="login()" class="w-full bg-amber-500 text-white p-2 rounded-xl text-sm font-bold cursor-pointer">进入控制台</button>
                 </div>
             </div>
@@ -208,6 +218,7 @@
                         <div class="space-y-3 text-xs">
                             <div>
                                 <p class="font-bold">💰 存款生息</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">利率按存入时锁定；若已有存款，再次存入会先结算旧存款本息并重新计息。</p>
                                 <div class="flex gap-2 mt-1">
                                     <input type="number" id="deposit-amount" step="0.00000001" placeholder="存款金额" class="flex-1 p-2 border border-slate-200 rounded-lg">
                                     <button onclick="deposit()" class="bg-emerald-600 text-white px-3 py-2 rounded-lg font-bold whitespace-nowrap">存入</button>
@@ -321,6 +332,8 @@
         </div>
     </div>
 
+    <script src="money.js"></script>
+    <script src="layout.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

@@ -2,8 +2,6 @@
 const API_BASE = "https://bcoin.blaze-awa.workers.dev"; // 请替换为实际 Worker URL
 let token = localStorage.getItem('user_token') || '';
 let currentUserData = null;
-const BB_SCALE = 100000000n;
-const MAX_BB_UNITS = BigInt(Number.MAX_SAFE_INTEGER) * BB_SCALE + BB_SCALE - 1n;
 
 function showMessage(message, kind = 'info') {
     const toast = document.getElementById('error-toast');
@@ -32,45 +30,6 @@ function appendTextCell(row, value, className = '') {
     cell.textContent = String(value ?? '');
     row.appendChild(cell);
     return cell;
-}
-
-function decimalToRational(value) {
-    const text = String(value).trim();
-    if (!text || text.length > 64) return null;
-    const match = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text);
-    if (!match) return null;
-    const exponent = Number(match[4] || 0);
-    if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 64) return null;
-    const fraction = match[3] || '';
-    const scale = fraction.length - exponent;
-    if (Math.abs(scale) > 128) return null;
-    let numerator = BigInt(`${match[2]}${fraction}`);
-    let denominator = 1n;
-    if (scale > 0) denominator = 10n ** BigInt(scale);
-    else if (scale < 0) numerator *= 10n ** BigInt(-scale);
-    if (match[1] === '-') numerator = -numerator;
-    return { numerator, denominator };
-}
-
-function parseBBUnits(value) {
-    const rational = decimalToRational(value);
-    if (!rational) return null;
-    const scaledNumerator = rational.numerator * BB_SCALE;
-    if (scaledNumerator % rational.denominator !== 0n) return null;
-    const units = scaledNumerator / rational.denominator;
-    return units >= -MAX_BB_UNITS && units <= MAX_BB_UNITS ? units : null;
-}
-
-function formatBBUnits(units) {
-    const sign = units < 0n ? '-' : '';
-    const absolute = units < 0n ? -units : units;
-    return `${sign}${absolute / BB_SCALE}.${(absolute % BB_SCALE).toString().padStart(8, '0')}`;
-}
-
-function formatBB(value) {
-    const units = parseBBUnits(value);
-    if (units === null) throw new TypeError('BB金额无效或超过8位小数');
-    return formatBBUnits(units);
 }
 
 function renderRollingNumber(element, value) {
@@ -146,15 +105,6 @@ function readMoneyInput(id, allowNegative = false) {
     return value;
 }
 
-function calculateBBInterest(amount, rate, days) {
-    const amountUnits = parseBBUnits(amount);
-    const rateRational = decimalToRational(rate);
-    if (amountUnits === null || amountUnits < 0n || !rateRational ||
-        rateRational.numerator < 0n || rateRational.numerator > rateRational.denominator ||
-        !Number.isSafeInteger(days) || days < 0) throw new TypeError('BB计息参数无效');
-    return formatBBUnits(amountUnits * rateRational.numerator * BigInt(days) / rateRational.denominator);
-}
-
 async function request(path, method = 'GET', body = null) {
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -169,20 +119,6 @@ async function request(path, method = 'GET', body = null) {
         throw error;
     }
     return data;
-}
-
-function applyTheme(theme) {
-    const isLight = theme === 'light';
-    document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
-    const toggle = document.getElementById('theme-toggle');
-    if (toggle) {
-        toggle.textContent = isLight ? '🌙 暗色模式' : '☀️ 亮色模式';
-        toggle.setAttribute('aria-label', isLight ? '切换到暗色模式' : '切换到亮色模式');
-    }
-    const sidebarIcon = document.getElementById('sidebar-theme-icon');
-    const sidebarLabel = document.getElementById('sidebar-theme-label');
-    if (sidebarIcon) sidebarIcon.textContent = isLight ? '🌙' : '☀';
-    if (sidebarLabel) sidebarLabel.textContent = isLight ? '暗色模式' : '亮色模式';
 }
 
 function setActiveSection(sectionId) {
@@ -228,40 +164,7 @@ window.onload = () => {
     document.getElementById('dismiss-error-toast').addEventListener('click', () => {
         document.getElementById('error-toast').hidden = true;
     });
-    const savedTheme = localStorage.getItem('bbcoin_theme');
-    applyTheme(savedTheme === 'light' ? 'light' : 'dark');
-    const toggleTheme = () => {
-        const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-        applyTheme(theme);
-        localStorage.setItem('bbcoin_theme', theme);
-    };
-    document.getElementById('sidebar-theme-toggle').addEventListener('click', toggleTheme);
-
-    const collapseButton = document.getElementById('sidebar-collapse');
-    const isSidebarCollapsed = localStorage.getItem('bbcoin_sidebar_collapsed') === 'true';
-    document.body.classList.toggle('sidebar-collapsed', isSidebarCollapsed);
-    collapseButton.setAttribute('aria-expanded', String(!isSidebarCollapsed));
-    collapseButton.setAttribute('aria-label', isSidebarCollapsed ? '展开侧边栏' : '收起侧边栏');
-    collapseButton.addEventListener('click', () => {
-        const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
-        collapseButton.setAttribute('aria-expanded', String(!isCollapsed));
-        collapseButton.setAttribute('aria-label', isCollapsed ? '展开侧边栏' : '收起侧边栏');
-        localStorage.setItem('bbcoin_sidebar_collapsed', String(isCollapsed));
-    });
-
-    const sidebarToggle = document.getElementById('sidebar-toggle');
-    const sidebarOverlay = document.getElementById('sidebar-overlay');
-    const closeSidebar = () => {
-        document.body.classList.remove('sidebar-open');
-        sidebarToggle.setAttribute('aria-expanded', 'false');
-        sidebarOverlay.hidden = true;
-    };
-    sidebarToggle.addEventListener('click', () => {
-        const isOpen = document.body.classList.toggle('sidebar-open');
-        sidebarToggle.setAttribute('aria-expanded', String(isOpen));
-        sidebarOverlay.hidden = !isOpen;
-    });
-    sidebarOverlay.addEventListener('click', closeSidebar);
+    const { closeSidebar } = window.BBCoinLayout.initLayout();
 
     document.querySelectorAll('.sidebar-link').forEach(link => {
         link.title = link.textContent.trim();
@@ -271,9 +174,6 @@ window.onload = () => {
             closeSidebar();
         });
     });
-    document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') closeSidebar();
-    });
     const requestedSection = window.location.hash.slice(1);
     const validSections = ['auth-panel', 'assets', 'entertainment', 'bank-services', 'finance-details', 'bank-panel', 'public-data'];
     setNavigationMode(token ? 'user' : 'guest');
@@ -282,10 +182,20 @@ window.onload = () => {
         : requestedSection === 'public-data' ? 'public-data' : 'auth-panel');
     const updateNotice = document.getElementById('update-notice');
     const dismissUpdateNotice = document.getElementById('dismiss-update-notice');
-    const updateNoticeKey = 'bbcoin_update_notice_v1.4.0';
+    const updateNoticeKey = 'bbcoin_update_notice_v1.5.0';
     if (localStorage.getItem(updateNoticeKey) !== 'dismissed') updateNotice.showModal();
     dismissUpdateNotice.addEventListener('click', () => updateNotice.close());
     updateNotice.addEventListener('close', () => localStorage.setItem(updateNoticeKey, 'dismissed'));
+    const rememberTripInput = document.getElementById('remember-trip');
+    const trustDeviceInput = document.getElementById('trust-device');
+    const loginTripInput = document.getElementById('login-trip');
+    if (rememberTripInput && loginTripInput && localStorage.getItem('bbcoin_remember_trip') === 'true') {
+        rememberTripInput.checked = true;
+        loginTripInput.value = localStorage.getItem('bbcoin_remembered_trip') || '';
+    }
+    if (trustDeviceInput && localStorage.getItem('bbcoin_trust_device') === 'true') {
+        trustDeviceInput.checked = true;
+    }
     loadPublicData();
     if (token) checkLoginStatus();
     setInterval(loadPublicData, 10000);
@@ -347,10 +257,20 @@ async function loadPublicData() {
 async function login() {
     const trip = document.getElementById('login-trip').value.trim();
     const password = document.getElementById('login-password').value.trim();
+    const rememberTrip = Boolean(document.getElementById('remember-trip')?.checked);
+    const trustDevice = Boolean(document.getElementById('trust-device')?.checked);
     if (!trip || !password) return showError('请输入Trip和密码');
-    const res = await request('/api/auth/login', 'POST', { trip, password });
+    const res = await request('/api/auth/login', 'POST', { trip, password, trustDevice });
     token = res.data.token;
     localStorage.setItem('user_token', token);
+    if (rememberTrip) {
+        localStorage.setItem('bbcoin_remember_trip', 'true');
+        localStorage.setItem('bbcoin_remembered_trip', trip);
+    } else {
+        localStorage.removeItem('bbcoin_remember_trip');
+        localStorage.removeItem('bbcoin_remembered_trip');
+    }
+    localStorage.setItem('bbcoin_trust_device', trustDevice ? 'true' : 'false');
     location.reload();
 }
 async function register() {
@@ -547,11 +467,12 @@ async function loadFinanceList() {
 
     if (currentUserData.savings && parseBBUnits(currentUserData.savings.amount) > 0n) {
         const days = Math.max(0, Math.floor((now - currentUserData.savings.deposited_at) / 86400000));
-        const interest = calculateBBInterest(currentUserData.savings.amount, currentUserData.deposit_rate, days);
+        const effectiveRate = currentUserData.savings.rate ?? currentUserData.deposit_rate;
+        const interest = calculateBBInterest(currentUserData.savings.amount, effectiveRate, days);
         const tr = document.createElement('tr');
         tr.className = 'border-b finance-deposit-row';
         appendTextCell(tr, '🏦 存款', 'py-2 font-bold');
-        appendTextCell(tr, `日利率 ${currentUserData.deposit_rate}，已存 ${days} 天`, 'py-2');
+        appendTextCell(tr, `日利率 ${effectiveRate}，已存 ${days} 天`, 'py-2');
         const amountCell = appendTextCell(tr, '', 'py-2 font-bold');
         amountCell.append(document.createTextNode(`${formatBB(currentUserData.savings.amount)} BB `));
         const interestLabel = document.createElement('span');

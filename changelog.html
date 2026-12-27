@@ -52,6 +52,31 @@
             <article class="dashboard-card release-card p-5 md:p-7">
                 <div class="flex flex-wrap items-center gap-3 mb-4">
                     <span class="release-badge">最新版本</span>
+                    <span class="release-meta">v1.5.0 · 2026-12-27</span>
+                </div>
+                <h2 class="text-xl font-black">记住账户、信任设备与安全架构升级</h2>
+                <div class="release-section mt-5">
+                    <h3>登录与移动端体验</h3>
+                    <ul class="release-list">
+                        <li>登录页新增「记住 Trip」选项，退出登录或下次访问时自动回填识别码。</li>
+                        <li>新增「信任此设备（30天）」选项，勾选后登录状态保留 30 天（默认 1 天）。</li>
+                        <li>优化移动端顶栏排版：精简标题行、下方账户栏铺满整行并支持自动换行与长用户名省略。</li>
+                    </ul>
+                </div>
+                <div class="release-section mt-5">
+                    <h3>账务、安全与工程化</h3>
+                    <ul class="release-list">
+                        <li>存款利率按存入时锁定，调整利率仅影响新存款；再次存入会先结算旧存款本息并重新计息。</li>
+                        <li>借贷、红包与全网流水迁移至 D1 数据表（首次读取自动导入旧 KV 数据），双账户余额变更改为 D1 批处理原子写入。</li>
+                        <li>修复骰子游戏随机取模偏差；管理密码改为恒定时间比对，并对登录、注册与管理接口增加速率限制。</li>
+                        <li>非法 JSON 请求统一返回 400；支持通过 <code>ALLOWED_ORIGIN</code> 配置跨域白名单。</li>
+                        <li>后端拆分为独立模块，前端提取公共 <code>money.js</code> 与 <code>layout.js</code>。</li>
+                    </ul>
+                </div>
+            </article>
+
+            <article class="dashboard-card release-card p-5 md:p-7">
+                <div class="flex flex-wrap items-center gap-3 mb-4">
                     <span class="release-meta">v1.4.0 · 2026-12-20</span>
                 </div>
                 <h2 class="text-xl font-black">页面提示与导航体验升级</h2>
@@ -146,60 +171,9 @@
             </article>
         </div>
     </main>
+    <script src="layout.js"></script>
     <script>
-        (() => {
-            const themeKey = 'bbcoin_theme';
-            const themeToggle = document.getElementById('sidebar-theme-toggle');
-            const themeIcon = document.getElementById('sidebar-theme-icon');
-            const themeLabel = document.getElementById('sidebar-theme-label');
-            const setTheme = theme => {
-                const isLight = theme === 'light';
-                document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
-                themeIcon.textContent = isLight ? '🌙' : '☀';
-                themeLabel.textContent = isLight ? '暗色模式' : '亮色模式';
-            };
-            setTheme(localStorage.getItem(themeKey));
-            themeToggle.addEventListener('click', () => {
-                const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-                setTheme(theme);
-                localStorage.setItem(themeKey, theme);
-            });
-
-            const collapseButton = document.getElementById('sidebar-collapse');
-            const collapsed = localStorage.getItem('bbcoin_sidebar_collapsed') === 'true';
-            document.body.classList.toggle('sidebar-collapsed', collapsed);
-            collapseButton.setAttribute('aria-expanded', String(!collapsed));
-            collapseButton.setAttribute('aria-label', collapsed ? '展开侧边栏' : '收起侧边栏');
-            collapseButton.addEventListener('click', () => {
-                const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
-                collapseButton.setAttribute('aria-expanded', String(!isCollapsed));
-                collapseButton.setAttribute('aria-label', isCollapsed ? '展开侧边栏' : '收起侧边栏');
-                localStorage.setItem('bbcoin_sidebar_collapsed', String(isCollapsed));
-            });
-
-            const mobileToggle = document.getElementById('sidebar-toggle');
-            const overlay = document.getElementById('sidebar-overlay');
-            const closeSidebar = () => {
-                document.body.classList.remove('sidebar-open');
-                mobileToggle.setAttribute('aria-expanded', 'false');
-                overlay.hidden = true;
-            };
-            mobileToggle.addEventListener('click', () => {
-                const isOpen = document.body.classList.toggle('sidebar-open');
-                mobileToggle.setAttribute('aria-expanded', String(isOpen));
-                overlay.hidden = !isOpen;
-            });
-            overlay.addEventListener('click', closeSidebar);
-            document.addEventListener('keydown', event => {
-                if (event.key === 'Escape') closeSidebar();
-            });
-
-            const hasToken = Boolean(localStorage.getItem('user_token'));
-            document.querySelectorAll('[data-guest-only]').forEach(link => link.classList.toggle('hidden', hasToken));
-            document.querySelectorAll('[data-user-only], [data-bank-only]').forEach(link => link.classList.toggle('hidden', !hasToken));
-            const financeLabel = document.querySelector('[data-sidebar-group="finance"]');
-            if (financeLabel) financeLabel.hidden = !hasToken;
-        })();
+        window.BBCoinLayout.initLayout({ syncNavFromToken: true });
     </script>
 </body>
 </html>

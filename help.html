@@ -83,7 +83,7 @@
                 <h2 class="font-bold text-base mb-3">5. 中央银行服务</h2>
                 <p class="text-sm leading-6 mb-3">中央银行提供存款生息和贷款服务，当前存款及贷款状态会显示在“我的财务明细”中。</p>
                 <ul class="list-disc list-inside space-y-2 text-sm leading-6">
-                    <li><strong>存款</strong>：按日利率累计利息，可随时取回本金和利息。</li>
+                    <li><strong>存款</strong>：按存入时锁定的日利率累计利息，调整利率仅影响新存款；可随时取回本金和利息。若已有存款，再次存入会先结算旧存款本息并重新计息。</li>
                     <li><strong>贷款</strong>：最高借款 1000 BB，按日息计息，还款时需支付本息。</li>
                     <li><strong>央行 Trip</strong>：BANK01。</li>
                 </ul>
@@ -110,65 +110,10 @@
             </section>
         </div>
 
-        <footer class="flex justify-center gap-3 mt-6">
-            <a href="index.html" class="header-action">返回主面板</a>
-            <a href="changelog.html" class="header-action">查看更新日志</a>
-        </footer>
     </main>
+    <script src="layout.js"></script>
     <script>
-        (() => {
-            const themeKey = 'bbcoin_theme';
-            const themeToggle = document.getElementById('sidebar-theme-toggle');
-            const themeIcon = document.getElementById('sidebar-theme-icon');
-            const themeLabel = document.getElementById('sidebar-theme-label');
-            const setTheme = theme => {
-                const isLight = theme === 'light';
-                document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
-                themeIcon.textContent = isLight ? '🌙' : '☀';
-                themeLabel.textContent = isLight ? '暗色模式' : '亮色模式';
-            };
-            setTheme(localStorage.getItem(themeKey));
-            themeToggle.addEventListener('click', () => {
-                const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-                setTheme(theme);
-                localStorage.setItem(themeKey, theme);
-            });
-
-            const collapseButton = document.getElementById('sidebar-collapse');
-            const collapsed = localStorage.getItem('bbcoin_sidebar_collapsed') === 'true';
-            document.body.classList.toggle('sidebar-collapsed', collapsed);
-            collapseButton.setAttribute('aria-expanded', String(!collapsed));
-            collapseButton.setAttribute('aria-label', collapsed ? '展开侧边栏' : '收起侧边栏');
-            collapseButton.addEventListener('click', () => {
-                const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
-                collapseButton.setAttribute('aria-expanded', String(!isCollapsed));
-                collapseButton.setAttribute('aria-label', isCollapsed ? '展开侧边栏' : '收起侧边栏');
-                localStorage.setItem('bbcoin_sidebar_collapsed', String(isCollapsed));
-            });
-
-            const mobileToggle = document.getElementById('sidebar-toggle');
-            const overlay = document.getElementById('sidebar-overlay');
-            const closeSidebar = () => {
-                document.body.classList.remove('sidebar-open');
-                mobileToggle.setAttribute('aria-expanded', 'false');
-                overlay.hidden = true;
-            };
-            mobileToggle.addEventListener('click', () => {
-                const isOpen = document.body.classList.toggle('sidebar-open');
-                mobileToggle.setAttribute('aria-expanded', String(isOpen));
-                overlay.hidden = !isOpen;
-            });
-            overlay.addEventListener('click', closeSidebar);
-            document.addEventListener('keydown', event => {
-                if (event.key === 'Escape') closeSidebar();
-            });
-
-            const hasToken = Boolean(localStorage.getItem('user_token'));
-            document.querySelectorAll('[data-guest-only]').forEach(link => link.classList.toggle('hidden', hasToken));
-            document.querySelectorAll('[data-user-only], [data-bank-only]').forEach(link => link.classList.toggle('hidden', !hasToken));
-            const financeLabel = document.querySelector('[data-sidebar-group="finance"]');
-            if (financeLabel) financeLabel.hidden = !hasToken;
-        })();
+        window.BBCoinLayout.initLayout({ syncNavFromToken: true });
     </script>
 </body>
 </html>

@@ -102,59 +102,9 @@
         </div>
     </main>
 
+    <script src="layout.js"></script>
     <script>
-        (() => {
-            const themeToggle = document.getElementById('sidebar-theme-toggle');
-            const themeIcon = document.getElementById('sidebar-theme-icon');
-            const themeLabel = document.getElementById('sidebar-theme-label');
-            const applyTheme = theme => {
-                const isLight = theme === 'light';
-                document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
-                themeIcon.textContent = isLight ? '🌙' : '☀';
-                themeLabel.textContent = isLight ? '暗色模式' : '亮色模式';
-            };
-            applyTheme(localStorage.getItem('bbcoin_theme'));
-            themeToggle.addEventListener('click', () => {
-                const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-                applyTheme(theme);
-                localStorage.setItem('bbcoin_theme', theme);
-            });
-
-            const collapseButton = document.getElementById('sidebar-collapse');
-            const collapsed = localStorage.getItem('bbcoin_sidebar_collapsed') === 'true';
-            document.body.classList.toggle('sidebar-collapsed', collapsed);
-            collapseButton.setAttribute('aria-expanded', String(!collapsed));
-            collapseButton.setAttribute('aria-label', collapsed ? '展开侧边栏' : '收起侧边栏');
-            collapseButton.addEventListener('click', () => {
-                const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
-                collapseButton.setAttribute('aria-expanded', String(!isCollapsed));
-                collapseButton.setAttribute('aria-label', isCollapsed ? '展开侧边栏' : '收起侧边栏');
-                localStorage.setItem('bbcoin_sidebar_collapsed', String(isCollapsed));
-            });
-
-            const mobileToggle = document.getElementById('sidebar-toggle');
-            const overlay = document.getElementById('sidebar-overlay');
-            const closeSidebar = () => {
-                document.body.classList.remove('sidebar-open');
-                mobileToggle.setAttribute('aria-expanded', 'false');
-                overlay.hidden = true;
-            };
-            mobileToggle.addEventListener('click', () => {
-                const isOpen = document.body.classList.toggle('sidebar-open');
-                mobileToggle.setAttribute('aria-expanded', String(isOpen));
-                overlay.hidden = !isOpen;
-            });
-            overlay.addEventListener('click', closeSidebar);
-            document.addEventListener('keydown', event => {
-                if (event.key === 'Escape') closeSidebar();
-            });
-
-            const hasToken = Boolean(localStorage.getItem('user_token'));
-            document.querySelectorAll('[data-guest-only]').forEach(link => link.classList.toggle('hidden', hasToken));
-            document.querySelectorAll('[data-user-only], [data-bank-only]').forEach(link => link.classList.toggle('hidden', !hasToken));
-            const financeLabel = document.querySelector('[data-sidebar-group="finance"]');
-            if (financeLabel) financeLabel.hidden = !hasToken;
-        })();
+        window.BBCoinLayout.initLayout({ syncNavFromToken: true });
     </script>
 
     <script>
