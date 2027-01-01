@@ -105,6 +105,130 @@ body::before {
     color: #43efff;
 }
 
+#app > .site-header .header-balance-chip {
+    border-color: rgb(251 191 36 / 0.35);
+    background: rgb(251 191 36 / 0.08);
+}
+
+#app > .site-header #header-points {
+    color: #fbbf24;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+#app > .site-header .header-balance-unit {
+    color: #fde68a;
+    font-size: 0.68rem;
+}
+
+:root[data-theme="light"] #app > .site-header .header-balance-chip {
+    border-color: #fcd34d;
+    background: #fffbeb;
+}
+
+:root[data-theme="light"] #app > .site-header #header-points {
+    color: #b45309;
+}
+
+:root[data-theme="light"] #app > .site-header .header-balance-unit {
+    color: #d97706;
+}
+
+#account .account-role-badge {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid rgb(67 239 255 / 0.35);
+    background: rgb(67 239 255 / 0.1);
+    padding: 0.25rem 0.65rem;
+    color: #66f5ff;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+#account .account-info-item {
+    border-color: rgb(67 239 255 / 0.18);
+    background: rgb(5 12 25 / 0.55);
+}
+
+#account .account-copy-button {
+    border: 1px solid rgb(67 239 255 / 0.35);
+    background: rgb(67 239 255 / 0.1);
+    padding: 0.2rem 0.55rem;
+    color: #66f5ff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#account .account-copy-button:hover {
+    background: rgb(67 239 255 / 0.22);
+}
+
+#account .header-action.hidden,
+#account .logout-button.hidden {
+    display: none;
+}
+
+#account .header-action {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    border: 1px solid rgb(67 239 255 / 0.35);
+    background: rgb(67 239 255 / 0.08);
+    padding: 0.5rem 0.85rem;
+    color: #66f5ff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#account .header-action:hover {
+    background: rgb(67 239 255 / 0.18);
+}
+
+#account .logout-button {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid rgb(255 78 120 / 0.45);
+    background: rgb(255 54 105 / 0.1);
+    padding: 0.5rem 0.85rem;
+    color: #ff829b;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#account .logout-button:hover {
+    background: #d9365f;
+    color: #fff;
+}
+
+:root[data-theme="light"] #account .account-role-badge {
+    border-color: #bae6fd;
+    background: #f0f9ff;
+    color: #0369a1;
+}
+
+:root[data-theme="light"] #account .account-info-item {
+    border-color: #e2e8f0;
+    background: #f8fafc;
+}
+
+:root[data-theme="light"] #account .account-copy-button,
+:root[data-theme="light"] #account .header-action {
+    border-color: #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+}
+
+:root[data-theme="light"] #account .logout-button {
+    border-color: #fecdd3;
+    background: #fff1f2;
+    color: #be123c;
+}
+
 #app > .site-header .logout-button {
     display: inline-flex;
     min-height: 2.5rem;

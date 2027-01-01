@@ -121,7 +121,13 @@ async function request(path, method = 'GET', body = null) {
     return data;
 }
 
-function setActiveSection(sectionId) {
+const ACTIVE_SECTION_KEY = 'bbcoin_active_section';
+
+function getStoredSection() {
+    return window.location.hash.slice(1) || sessionStorage.getItem(ACTIVE_SECTION_KEY) || '';
+}
+
+function setActiveSection(sectionId, { persist = true } = {}) {
     const section = document.querySelector(`[data-page-section="${sectionId}"]`);
     if (!section) return;
 
@@ -134,6 +140,12 @@ function setActiveSection(sectionId) {
         if (isActive) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
     });
+    if (persist) {
+        sessionStorage.setItem(ACTIVE_SECTION_KEY, sectionId);
+        if (window.location.hash !== `#${sectionId}`) {
+            history.replaceState(null, '', `#${sectionId}`);
+        }
+    }
 }
 
 function setNavigationMode(mode) {
@@ -145,6 +157,9 @@ function setNavigationMode(mode) {
     });
     document.querySelectorAll('[data-bank-only]').forEach(link => {
         link.classList.toggle('hidden', mode !== 'bank');
+    });
+    document.querySelectorAll('[data-authed-only]').forEach(link => {
+        link.classList.toggle('hidden', mode === 'guest');
     });
     document.querySelectorAll('[data-sidebar-group]').forEach(label => {
         let item = label.nextElementSibling;
@@ -174,18 +189,25 @@ window.onload = () => {
             closeSidebar();
         });
     });
-    const requestedSection = window.location.hash.slice(1);
-    const validSections = ['auth-panel', 'assets', 'entertainment', 'bank-services', 'finance-details', 'bank-panel', 'public-data'];
+    const requestedSection = getStoredSection();
+    const validSections = ['auth-panel', 'assets', 'entertainment', 'bank-services', 'finance-details', 'bank-panel', 'account', 'public-data'];
     setNavigationMode(token ? 'user' : 'guest');
     setActiveSection(token
-        ? validSections.includes(requestedSection) ? requestedSection : 'public-data'
+        ? validSections.includes(requestedSection) ? requestedSection : 'assets'
         : requestedSection === 'public-data' ? 'public-data' : 'auth-panel');
+    window.addEventListener('hashchange', () => {
+        const nextSection = window.location.hash.slice(1);
+        if (validSections.includes(nextSection)) setActiveSection(nextSection, { persist: false });
+    });
     const updateNotice = document.getElementById('update-notice');
     const dismissUpdateNotice = document.getElementById('dismiss-update-notice');
-    const updateNoticeKey = 'bbcoin_update_notice_v1.5.0';
+    const updateNoticeChangelogLink = updateNotice.querySelector('a[href="changelog.html"]');
+    const updateNoticeKey = 'bbcoin_update_notice_v1.5.1';
+    const markUpdateNoticeDismissed = () => localStorage.setItem(updateNoticeKey, 'dismissed');
     if (localStorage.getItem(updateNoticeKey) !== 'dismissed') updateNotice.showModal();
     dismissUpdateNotice.addEventListener('click', () => updateNotice.close());
-    updateNotice.addEventListener('close', () => localStorage.setItem(updateNoticeKey, 'dismissed'));
+    if (updateNoticeChangelogLink) updateNoticeChangelogLink.addEventListener('click', markUpdateNoticeDismissed);
+    updateNotice.addEventListener('close', markUpdateNoticeDismissed);
     const rememberTripInput = document.getElementById('remember-trip');
     const trustDeviceInput = document.getElementById('trust-device');
     const loginTripInput = document.getElementById('login-trip');
@@ -271,6 +293,8 @@ async function login() {
         localStorage.removeItem('bbcoin_remembered_trip');
     }
     localStorage.setItem('bbcoin_trust_device', trustDevice ? 'true' : 'false');
+    sessionStorage.removeItem(ACTIVE_SECTION_KEY);
+    if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
     location.reload();
 }
 async function register() {
@@ -282,7 +306,25 @@ async function register() {
     showMessage('注册成功，获得100 BB币！', 'success');
     loadPublicData();
 }
-function logout() { token = ''; localStorage.removeItem('user_token'); location.reload(); }
+function logout() {
+    token = '';
+    localStorage.removeItem('user_token');
+    localStorage.removeItem('bbcoin_is_bank');
+    sessionStorage.removeItem(ACTIVE_SECTION_KEY);
+    if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
+    location.reload();
+}
+
+async function copyTrip() {
+    const trip = currentUserData?.trip || document.getElementById('account-trip')?.textContent || '';
+    if (!trip || trip === '--') return;
+    try {
+        await navigator.clipboard.writeText(trip);
+        showMessage(`已复制 Trip：${trip}`, 'success');
+    } catch {
+        showError('复制失败，请手动复制');
+    }
+}
 
 // 检查登录状态
 async function checkLoginStatus() {
@@ -291,27 +333,37 @@ async function checkLoginStatus() {
         currentUserData = res.data;
         // 保存服务器时间，用于后续计算利息等
         window.serverNow = res.data.server_time || Date.now();
+        const formattedPoints = formatBB(res.data.points);
+        const headerPoints = formattedPoints.replace(/(\.\d{2})\d+$/, '$1');
 
         document.getElementById('guest-info').classList.add('hidden');
         document.getElementById('auth-panel').classList.add('hidden');
         document.getElementById('user-info').classList.remove('hidden');
-        document.getElementById('current-username').innerText = res.data.username;
-        document.getElementById('current-trip').innerText = res.data.trip;
+        document.getElementById('account').classList.remove('hidden');
+        document.getElementById('header-points').textContent = headerPoints;
+        document.getElementById('account-username').textContent = res.data.username;
+        document.getElementById('account-trip').textContent = res.data.trip;
+        document.getElementById('account-role').textContent = res.data.isBank ? '🏦 中央银行' : '普通账户';
+        document.getElementById('account-points').textContent = formattedPoints;
 
         if (res.data.isBank) {
+            localStorage.setItem('bbcoin_is_bank', 'true');
             setNavigationMode('bank');
             document.getElementById('main-panel').classList.add('hidden');
             document.getElementById('bank-panel').classList.remove('hidden');
-            setActiveSection(window.location.hash === '#public-data' ? 'public-data' : 'bank-panel');
+            const requestedSection = getStoredSection();
+            const bankSections = ['bank-panel', 'account', 'public-data'];
+            setActiveSection(bankSections.includes(requestedSection) ? requestedSection : 'bank-panel');
             loadBankStatus();
         } else {
+            localStorage.setItem('bbcoin_is_bank', 'false');
             setNavigationMode('user');
             document.getElementById('main-panel').classList.remove('hidden');
             document.getElementById('bank-panel').classList.add('hidden');
-            const requestedSection = window.location.hash.slice(1);
-            const userSections = ['assets', 'entertainment', 'bank-services', 'finance-details', 'public-data'];
+            const requestedSection = getStoredSection();
+            const userSections = ['assets', 'entertainment', 'bank-services', 'finance-details', 'account', 'public-data'];
             setActiveSection(userSections.includes(requestedSection) ? requestedSection : 'assets');
-            renderRollingNumber(document.getElementById('my-points'), formatBB(res.data.points));
+            renderRollingNumber(document.getElementById('my-points'), formattedPoints);
             const today = new Date().toISOString().split('T')[0];
             const signBtn = document.getElementById('signin-btn');
             if (res.data.last_sign_in === today) {

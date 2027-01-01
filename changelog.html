@@ -26,6 +26,7 @@
             <a class="sidebar-link" href="index.html#bank-services" data-user-only><span class="sidebar-icon">▣</span><span>银行与借贷</span></a>
             <a class="sidebar-link" href="index.html#finance-details" data-user-only><span class="sidebar-icon">≡</span><span>财务明细</span></a>
             <a class="sidebar-link" href="index.html#bank-panel" data-bank-only><span class="sidebar-icon">▤</span><span>央行管理</span></a>
+            <a class="sidebar-link" href="index.html#account" data-authed-only><span class="sidebar-icon">☻</span><span>账户中心</span></a>
             <p class="sidebar-label">公开</p>
             <a class="sidebar-link" href="index.html#public-data"><span class="sidebar-icon">◉</span><span>数据中心</span></a>
         </nav>
@@ -52,6 +53,21 @@
             <article class="dashboard-card release-card p-5 md:p-7">
                 <div class="flex flex-wrap items-center gap-3 mb-4">
                     <span class="release-badge">最新版本</span>
+                    <span class="release-meta">v1.5.1 · 2027-01-01</span>
+                </div>
+                <h2 class="text-xl font-black">顶栏余额、账户中心与页面状态保持</h2>
+                <div class="release-section mt-5">
+                    <h3>前端体验（未更新后端）</h3>
+                    <ul class="release-list">
+                        <li>顶栏改为直接显示当前可用钱包余额（保留 2 位小数，向下截断不产生浮点误差），不再占用空间显示账户名和 Trip。</li>
+                        <li>新增「账户中心」页面，集中展示账户名、Trip 识别码（支持一键复制）、账户类型、完整 8 位小数余额及快捷操作入口；侧边栏全站同步。</li>
+                        <li>切换板块时同步记录到 URL hash 与会话存储，操作或刷新页面后自动停留在当前板块。</li>
+                    </ul>
+                </div>
+            </article>
+
+            <article class="dashboard-card release-card p-5 md:p-7">
+                <div class="flex flex-wrap items-center gap-3 mb-4">
                     <span class="release-meta">v1.5.0 · 2026-12-27</span>
                 </div>
                 <h2 class="text-xl font-black">记住账户、信任设备与安全架构升级</h2>

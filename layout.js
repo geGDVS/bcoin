@@ -64,8 +64,11 @@
 
         if (syncNavFromToken) {
             const hasToken = Boolean(localStorage.getItem('user_token'));
+            const isBank = hasToken && localStorage.getItem('bbcoin_is_bank') === 'true';
             document.querySelectorAll('[data-guest-only]').forEach(link => link.classList.toggle('hidden', hasToken));
-            document.querySelectorAll('[data-user-only], [data-bank-only]').forEach(link => link.classList.toggle('hidden', !hasToken));
+            document.querySelectorAll('[data-user-only]').forEach(link => link.classList.toggle('hidden', !hasToken || isBank));
+            document.querySelectorAll('[data-bank-only]').forEach(link => link.classList.toggle('hidden', !isBank));
+            document.querySelectorAll('[data-authed-only]').forEach(link => link.classList.toggle('hidden', !hasToken));
             const financeLabel = document.querySelector('[data-sidebar-group="finance"]');
             if (financeLabel) financeLabel.hidden = !hasToken;
         }

@@ -52,6 +52,9 @@
             <a class="sidebar-link hidden" href="index.html#bank-panel" data-section="bank-panel" data-bank-only>
                 <span class="sidebar-icon">▤</span><span>央行管理</span>
             </a>
+            <a class="sidebar-link hidden" href="index.html#account" data-section="account" data-authed-only>
+                <span class="sidebar-icon">☻</span><span>账户中心</span>
+            </a>
 
             <p class="sidebar-label">公开</p>
             <a class="sidebar-link" href="index.html#public-data" data-section="public-data">
@@ -90,13 +93,10 @@
             </div>
             <div class="text-sm">
                 <div id="user-info" class="hidden flex items-center gap-2">
-                    <span class="header-identity-chip">
-                        <span class="header-identity-label">账户</span>
-                        <strong id="current-username">--</strong>
-                    </span>
-                    <span class="header-identity-chip">
-                        <span class="header-identity-label">Trip</span>
-                        <code id="current-trip">--</code>
+                    <span class="header-identity-chip header-balance-chip" aria-label="钱包余额">
+                        <span class="header-identity-label">余额</span>
+                        <strong id="header-points">0.00</strong>
+                        <span class="header-balance-unit">BB</span>
                     </span>
                     <button type="button" onclick="logout()" class="logout-button">
                         <span aria-hidden="true">↪</span><span>退出</span>
@@ -111,17 +111,17 @@
                 <div class="flex items-start gap-3">
                     <span class="text-2xl" aria-hidden="true">✨</span>
                     <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">最近更新 · v1.5.0</p>
-                        <h2 id="update-notice-title" class="mt-1 text-xl font-black text-slate-900">记住账户、信任设备与安全升级</h2>
+                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">最近更新 · v1.5.1</p>
+                        <h2 id="update-notice-title" class="mt-1 text-xl font-black text-slate-900">顶栏余额与账户中心上线</h2>
                     </div>
                 </div>
                 <p id="update-notice-description" class="mt-4 text-sm leading-6 text-slate-600">
-                    本次更新优化了登录与移动端体验，并升级了后端安全与数据一致性。
+                    本次前端小版本更新精简了顶栏展示，并完善了页面状态保持与账户管理体验。
                 </p>
                 <ul class="mt-3 space-y-2 text-sm leading-6 text-slate-700">
-                    <li>🔐 登录支持「记住 Trip」和「信任此设备（30天免登录）」。</li>
-                    <li>📱 移动端顶栏重新排版，账户信息与退出按钮更清晰宽松。</li>
-                    <li>🛡️ 存款锁定利率、D1 原子批处理与多项安全加固上线。</li>
+                    <li>💰 顶栏直接显示可用钱包余额（保留 2 位小数），无需再放账户与 Trip。</li>
+                    <li>👤 新增「账户中心」页面，集中查看账户名、Trip（支持一键复制）与余额。</li>
+                    <li>🧭 操作或刷新页面后自动停留在当前板块，不再跳回首页。</li>
                 </ul>
                 <div class="mt-6 flex items-center justify-between gap-4">
                     <a href="changelog.html" class="header-action">查看完整更新</a>
@@ -155,7 +155,7 @@
                 <div class="space-y-2">
                     <input type="text" id="reg-username" placeholder="用户名" class="w-full p-2 border border-slate-200 rounded-xl text-sm">
                     <input type="password" id="reg-password" placeholder="密码" class="w-full p-2 border border-slate-200 rounded-xl text-sm">
-                    <input type="text" id="reg-trip" placeholder="自定义唯一6位识别码" maxlength="6" class="w-full p-2 border border-slate-200 rounded-xl text-sm font-mono">
+                    <input type="text" id="reg-trip" placeholder="hack.chat的6位识别码" maxlength="6" class="w-full p-2 border border-slate-200 rounded-xl text-sm font-mono">
                     <button onclick="register()" class="w-full bg-slate-800 text-white p-2 rounded-xl text-sm font-bold cursor-pointer">获取钱包</button>
                 </div>
             </div>
@@ -309,6 +309,49 @@
                 </div>
             </div>
         </div>
+
+        <!-- 账户中心 -->
+        <section id="account" class="hidden space-y-6 mb-6" data-page-section="account">
+            <div class="dashboard-card bg-white p-5 md:p-6 rounded-2xl border border-slate-100">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-lg font-black text-slate-700">👤 账户中心</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">查看账户身份、Trip 识别码与当前余额</p>
+                    </div>
+                    <span id="account-role" class="account-role-badge">普通账户</span>
+                </div>
+                <div class="grid sm:grid-cols-3 gap-4 text-sm">
+                    <div class="account-info-item p-4 rounded-xl border border-slate-200">
+                        <p class="text-xs text-slate-400 mb-1">账户名</p>
+                        <p id="account-username" class="font-bold text-base break-all">--</p>
+                    </div>
+                    <div class="account-info-item p-4 rounded-xl border border-slate-200">
+                        <p class="text-xs text-slate-400 mb-1">Trip 识别码</p>
+                        <div class="flex items-center justify-between gap-2">
+                            <code id="account-trip" class="font-mono font-bold text-base">--</code>
+                            <button type="button" onclick="copyTrip()" class="account-copy-button">复制</button>
+                        </div>
+                    </div>
+                    <div class="account-info-item p-4 rounded-xl border border-slate-200">
+                        <p class="text-xs text-slate-400 mb-1">当前可用余额</p>
+                        <p class="font-black text-base"><span id="account-points">0.00000000</span> <span class="text-xs font-normal text-slate-400">BB</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-card bg-white p-5 rounded-2xl border border-slate-100">
+                <h3 class="font-bold text-sm text-slate-700 mb-3">快捷操作</h3>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="setActiveSection('assets')" data-user-only class="header-action">资产中心</button>
+                    <button type="button" onclick="setActiveSection('bank-services')" data-user-only class="header-action">银行与借贷</button>
+                    <button type="button" onclick="setActiveSection('finance-details')" data-user-only class="header-action">财务明细</button>
+                    <button type="button" onclick="setActiveSection('bank-panel')" data-bank-only class="header-action hidden">央行管理</button>
+                    <button type="button" onclick="logout()" class="logout-button">
+                        <span aria-hidden="true">↪</span><span>退出登录</span>
+                    </button>
+                </div>
+            </div>
+        </section>
 
         <!-- 公开数据中心 -->
         <div id="public-data" class="grid md:grid-cols-5 gap-6" data-page-section="public-data">
